@@ -255,46 +255,74 @@
             });
         }
 
-        // 2. Уведомления и Счетчик
+                // 2. Уведомления и Счетчик
         {% if user.is_authenticated %}
         let previousUnreadCount = parseInt("{{ unread_count|default:0 }}") || 0;
         const notifyBtn = document.getElementById('notify-btn');
 
+        // Проверяем, не отключил ли пользователь уведомления вручную на самом сайте
+        let isMuted = localStorage.getItem('notifications_muted') === 'true';
+
+        // Обновляем внешний вид кнопки в зависимости от статуса
+        function updateNotifyButton() {
+            if (!notifyBtn) return;
+            if ("Notification" in window && Notification.permission === "granted" && !isMuted) {
+                notifyBtn.innerText = '🔔';
+                notifyBtn.style.opacity = '1';
+                notifyBtn.title = 'Уведомления включены (нажмите, чтобы выключить)';
+            } else {
+                notifyBtn.innerText = '🔕';
+                notifyBtn.style.opacity = '0.6';
+                notifyBtn.title = 'Уведомления выключены (нажмите, чтобы включить)';
+            }
+        }
+
         // Безопасная отправка уведомления
         function showBrowserNotification(title, bodyText) {
+            if (isMuted) return; // Если пользователь нажал 🔕, уведомление не показываем
             if (!("Notification" in window) || Notification.permission !== "granted") return;
             try {
                 new Notification(title, { body: bodyText });
             } catch (e) {
-                console.log("Браузер не поддерживает всплывающие уведомления без Service Worker:", e);
+                console.log("Ошибка показа уведомления:", e);
             }
         }
 
-        // Проверяем текущий статус разрешения при загрузке страницы
-        if ("Notification" in window && Notification.permission === "granted" && notifyBtn) {
-            notifyBtn.innerText = '🔕';
-            notifyBtn.title = 'Уведомления включены';
-        }
+        // Выставляем правильную иконку при загрузке страницы
+        updateNotifyButton();
 
-        // Клик по колокольчику
+        // Клик по колокольчику (переключатель Вкл / Выкл)
         if (notifyBtn) {
             notifyBtn.addEventListener('click', function() {
                 if (!("Notification" in window)) {
-                    alert("Этот браузер (например, встроенный браузер Telegram) не поддерживает уведомления. Откройте сайт в обычном Chrome или Яндекс.Браузере.");
+                    alert("Этот браузер не поддерживает уведомления. Откройте сайт в Chrome или Яндекс.Браузере.");
                     return;
                 }
 
+                // Если разрешение в браузере уже есть — просто переключаем звук/показ на сайте
+                if (Notification.permission === "granted") {
+                    isMuted = !isMuted;
+                    localStorage.setItem('notifications_muted', isMuted);
+                    updateNotifyButton();
+
+                    if (!isMuted) {
+                        showBrowserNotification("Уведомления включены 🔔", "Вы снова будете получать оповещения о сообщениях.");
+                    }
+                    return;
+                }
+
+                // Если разрешения еще нет — запрашиваем его у браузера
                 const handlePermission = function(permission) {
                     if (permission === "granted") {
-                        notifyBtn.innerText = '🔕';
-                        notifyBtn.title = 'Уведомления включены';
-                        showBrowserNotification("Уведомления включены!", "Теперь вы не пропустите новые сообщения.");
+                        isMuted = false;
+                        localStorage.setItem('notifications_muted', 'false');
+                        updateNotifyButton();
+                        showBrowserNotification("Уведомления включены 🔔", "Теперь вы не пропустите новые сообщения.");
                     } else {
                         alert("Вы отклонили запрос на уведомления. Разрешите их в настройках браузера (значок замочка в адресной строке).");
                     }
                 };
 
-                // Поддержка и нового (Promise), и старого (callback) формата
                 const permissionResult = Notification.requestPermission(handlePermission);
                 if (permissionResult && typeof permissionResult.then === "function") {
                     permissionResult.then(handlePermission);
@@ -329,8 +357,8 @@
                 .catch(error => console.log('Ошибка счетчика:', error));
         }, 3000);
         {% endif %}
-    </script>
 
     </script>
+
 </body>
 </html>
