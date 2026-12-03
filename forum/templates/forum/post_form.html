@@ -1,0 +1,10 @@
+{% extends "forum/base.html" %}
+{% block content %}
+    <h2>Редактировать сообщение</h2>
+    <form method="post" style="margin-top: 20px;">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" style="padding: 8px 15px; margin-top: 10px;">Сохранить</button>
+        <a href="{% url 'topic_detail' object.topic.pk %}" style="margin-left: 15px;">Отмена</a>
+    </form>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+    <!-- Кнопка возврата на главную -->
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'topic_list' %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none; display: inline-block;">
+            &larr; Назад ко всем темам
+        </a>
+    </div>
+
+    <!-- Шапка профиля (в одном экземпляре) -->
+    <div style="background-color: var(--card-bg); border: 1px solid var(--card-border); padding: 20px; border-radius: 8px; margin-bottom: 30px; display: flex; align-items: center; gap: 20px;">
+        <!-- Аватарка-заглушка (пока картинки нет) -->
+        <div style="width: 80px; height: 80px; border-radius: 50%; background-color: var(--card-border); display: flex; justify-content: center; align-items: center; font-size: 40px;">
+            👤
+        </div>
+        <div>
+            <h2 style="margin: 0 0 5px 0; color: var(--link-color);">{{ profile_user.username }}</h2>
+            <p class="meta" style="margin: 0;">На форуме с: {{ profile_user.date_joined|date:"d.m.Y" }}</p>
+
+            <!-- Кнопка для чата (пока заглушка) -->
+            {% if user.is_authenticated and user != profile_user %}
+    <a href="{% url 'chat' profile_user.username %}" style="display: inline-block; margin-top: 10px; font-size: 14px; padding: 5px 15px; border: 1px solid var(--card-border); border-radius: 5px; background-color: var(--card-bg); color: var(--text-color); text-decoration: none;">
+        💬 Написать сообщение
+    </a>
+{% endif %}
+        </div>
+    </div>
+
+    <!-- Две колонки -->
+    <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+
+        <!-- Левая колонка: Темы -->
+        <div style="flex: 1; min-width: 300px;">
+            <h3 style="border-bottom: 1px solid var(--card-border); padding-bottom: 10px;">Созданные темы ({{ topics.count }})</h3>
+
+            {% if topics %}
+                <ul style="list-style-type: none; padding: 0;">
+                    {% for topic in topics %}
+                        <li style="margin-bottom: 15px; background-color: var(--card-bg); padding: 10px; border-radius: 5px; border: 1px solid var(--card-border);">
+                            <a href="{% url 'topic_detail' topic.pk %}" style="font-weight: bold; font-size: 16px; display: block; margin-bottom: 5px;">{{ topic.title }}</a>
+                            <span class="meta">{{ topic.created_at|date:"d.m.Y H:i" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="meta">Пользователь пока не создал ни одной темы.</p>
+            {% endif %}
+        </div>
+
+        <!-- Правая колонка: Сообщения -->
+        <div style="flex: 1; min-width: 300px;">
+            <h3 style="border-bottom: 1px solid var(--card-border); padding-bottom: 10px;">Последние сообщения</h3>
+
+            {% if posts %}
+                <ul style="list-style-type: none; padding: 0;">
+                    {% for post in posts|slice:":10" %}
+                        <li style="margin-bottom: 15px; background-color: var(--card-bg); padding: 10px; border-radius: 5px; border: 1px solid var(--card-border);">
+                            <a href="{% url 'topic_detail' post.topic.pk %}" style="font-size: 14px; display: block; margin-bottom: 5px;">В теме: <strong>{{ post.topic.title }}</strong></a>
+                            <div style="font-size: 14px; color: var(--meta-color); font-style: italic; margin-bottom: 5px;">
+                                "{{ post.content|truncatechars:50 }}"
+                            </div>
+                            <span class="meta">{{ post.created_at|date:"d.m.Y H:i" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="meta">Пользователь пока не оставил ни одного сообщения.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

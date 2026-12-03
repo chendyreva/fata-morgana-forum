@@ -1,0 +1,24 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+    <h2>Вход на сайт</h2>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        {% if form.errors %}
+            <p style="color: #ff5555;">Неверное имя пользователя или пароль.</p>
+        {% endif %}
+
+        <div style="margin-bottom: 15px;">
+            <label for="id_username">Имя пользователя:</label><br>
+            {{ form.username }}
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label for="id_password">Пароль:</label><br>
+            {{ form.password }}
+        </div>
+
+        <button type="submit">Войти</button>
+    </form>
+{% endblock %}

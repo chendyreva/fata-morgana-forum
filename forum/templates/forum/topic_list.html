@@ -1,0 +1,30 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+    <!-- Крупный белый текст с фиолетовой окантовкой -->
+    <h2 style="
+        color: #ffffff;
+        font-size: 1.8em;
+        font-weight: bold;
+        margin-bottom: 20px;
+        text-shadow:
+            -1px -1px 0 #a855f7,
+             1px -1px 0 #a855f7,
+            -1px  1px 0 #a855f7,
+             1px  1px 0 #a855f7,
+             0px  0px 10px rgba(168, 85, 247, 0.6);
+    ">
+        Все темы
+    </h2>
+
+    <p style="margin-bottom: 20px;"><a href="{% url 'topic_create' %}"><strong>+ Создать новую тему</strong></a></p>
+
+    {% for topic in topics %}
+        <div class="topic-card">
+            {% if topic.is_pinned %}📌{% endif %}
+            <h3><a href="{% url 'topic_detail' topic.pk %}">{{ topic.title }}</a></h3>
+<p class="meta">Автор: <a href="{% url 'user_profile' topic.author.username %}" style="font-weight: bold; color: var(--link-color);">{{ topic.author.username }}</a> | Создана: {{ topic.created_at|date:"d.m.Y H:i" }}</p>        </div>
+    {% empty %}
+        <p>Пока нет ни одной темы. Зайдите в админку и создайте первую!</p>
+    {% endfor %}
+{% endblock %}

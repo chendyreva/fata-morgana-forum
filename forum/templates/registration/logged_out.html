@@ -1,0 +1,7 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+    <h2>Вы вышли из системы</h2>
+    <p>Ждем вас снова!</p>
+    <p><a href="{% url 'topic_list' %}">Вернуться на главную</a></p>
+{% endblock %}

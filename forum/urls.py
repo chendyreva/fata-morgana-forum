@@ -1,0 +1,22 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.TopicListView.as_view(), name='topic_list'),
+    path('topic/new/', views.TopicCreateView.as_view(), name='topic_create'),
+    path('topic/<int:pk>/', views.TopicDetailView.as_view(), name='topic_detail'),
+    path('register/', views.RegisterView.as_view(), name='register'),
+
+    path('topic/<int:pk>/edit/', views.TopicUpdateView.as_view(), name='topic_edit'),
+    path('topic/<int:pk>/delete/', views.TopicDeleteView.as_view(), name='topic_delete'),
+
+    path('post/<int:pk>/edit/', views.PostUpdateView.as_view(), name='post_edit'),
+    path('post/<int:pk>/delete/', views.PostDeleteView.as_view(), name='post_delete'),
+
+    path('profile/<str:username>/', views.UserProfileView.as_view(), name='user_profile'),
+    path('password-change/', views.CustomPasswordChangeView.as_view(), name='password_change'),
+
+    path('chat/<str:username>/', views.ChatView.as_view(), name='chat'),
+    path('chat/<str:username>/messages/', views.ChatMessagesView.as_view(), name='chat_messages'),
+    path('inbox/', views.InboxView.as_view(), name='inbox'),
+]

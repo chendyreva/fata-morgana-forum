@@ -1,0 +1,88 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+
+    <!-- Кнопка Назад и кнопки управления темой в одной строке -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+
+        <!-- Кнопка НАЗАД -->
+        <a href="{% url 'topic_list' %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none;">
+            &larr; Назад ко всем темам
+        </a>
+
+        <!-- Кнопки редактирования/удаления темы (только для автора) -->
+        {% if user == topic.author %}
+        <div>
+            <a href="{% url 'topic_edit' topic.pk %}" style="font-size: 14px; padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px;">✎ Редактировать тему</a>
+            <a href="{% url 'topic_delete' topic.pk %}" style="font-size: 14px; padding: 5px 10px; border: 1px solid #991b1b; border-radius: 5px; background-color: #7f1d1d; color: white;">✖ Удалить тему</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <h2>{{ topic.title }}</h2>
+
+    <p class="meta">Автор темы: <a href="{% url 'user_profile' topic.author.username %}" style="font-weight: bold; color: var(--link-color);">{{ topic.author.username }}</a> | Создана: {{ topic.created_at|date:"d.m.Y H:i" }}</p>
+    <hr>
+
+    <h3>Сообщения:</h3>
+
+    <!-- ЦИКЛ ВЫВОДА СООБЩЕНИЙ -->
+    {% for post in topic.posts.all %}
+        <div class="post">
+            <!-- Шапка сообщения (автор и кнопки) -->
+            <div class="meta" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                   Автор: <a href="{% url 'user_profile' post.author.username %}" style="font-weight: bold; color: var(--link-color);">{{ post.author.username }}</a> | {{ post.created_at|date:"d.m.Y H:i" }}
+                </div>
+
+                {% if user == post.author %}
+                <div>
+                    <a href="{% url 'post_edit' post.pk %}" style="font-size: 0.9em; margin-right: 10px; color: #a855f7;">✎ Редактировать</a>
+                    <a href="{% url 'post_delete' post.pk %}" style="font-size: 0.9em; color: #ef4444;">✖ Удалить</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- САМ ТЕКСТ СООБЩЕНИЯ -->
+            <div style="margin-top: 10px; margin-bottom: 10px;">
+                {{ post.content|linebreaks }}
+            </div>
+        </div>
+        <hr>
+    {% empty %}
+        <p>Пока нет сообщений. Будь первой!</p>
+    {% endfor %}
+    <!-- КОНЕЦ ЦИКЛА -->
+
+    <!-- БЛОК С ФОРМОЙ ОТВЕТА -->
+    <h3>Оставить сообщение:</h3>
+    <form method="post" id="reply-form">
+        {% csrf_token %}
+        <div style="margin-bottom: 10px;">
+            {{ form.content }}
+        </div>
+        <button type="submit" style="padding: 8px 20px; cursor: pointer; font-size: 16px;">
+            Отправить (Shift+Enter)
+        </button>
+    </form>
+
+    <p style="margin-top: 20px;"><a href="{% url 'topic_list' %}">&larr; Вернуться ко всем темам</a></p>
+
+    <!-- СКРИПТ ДЛЯ ОТПРАВКИ ПО SHIFT+ENTER -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const textarea = document.querySelector('#reply-form textarea');
+            const form = document.getElementById('reply-form');
+
+            if (textarea && form) {
+                textarea.addEventListener('keydown', function(e) {
+                    // Если нажат Enter и зажат Shift
+                    if (e.key === 'Enter' && e.shiftKey) {
+                        e.preventDefault(); // Отменяем перенос строки
+                        form.submit();      // Отправляем форму
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <style>
+        /* Переопределяем стандартные переменные Django для ВСЕХ тем */
+        html, html[data-theme="light"], html[data-theme="dark"], :root {
+            --primary: #4c1d95;           /* Фиолетовый */
+            --secondary: #1e112a;         /* Темно-фиолетовый */
+            --accent: #c084fc;            /* Светло-фиолетовый */
+            --primary-fg: #ffffff;        /* Белый текст на кнопках */
+
+            /* Фон и текст */
+            --body-bg: #000000;           /* Черный фон */
+            --body-fg: #e5e7eb;           /* Светлый текст */
+            --body-quiet-color: #9ca3af;  /* Серый текст (даты и т.д.) */
+            --body-loud-color: #ffffff;
+
+            /* Шапка */
+            --header-bg: #1e112a;
+            --header-color: #c084fc;
+            --header-branding-color: #c084fc;
+            --header-link-color: #c084fc;
+
+            /* Хлебные крошки */
+            --breadcrumbs-bg: #111111;
+            --breadcrumbs-fg: #9ca3af;
+            --breadcrumbs-link-fg: #a855f7;
+
+            /* Ссылки */
+            --link-fg: #a855f7;
+            --link-hover-color: #d8b4fe;
+            --link-selected-fg: #c084fc;
+
+            /* Таблицы и границы */
+            --hairline-color: #4c1d95;
+            --border-color: #4c1d95;
+            --darkened-bg: #111111;       /* Темный фон для четных строк таблицы */
+            --selected-bg: #4c1d95;       /* Фон выделенной строки */
+            --selected-row: #1e112a;      /* Фон строки при наведении */
+
+            /* Кнопки */
+            --button-bg: #4c1d95;
+            --button-fg: #ffffff;
+            --button-hover-bg: #a855f7;
+            --default-button-bg: #a855f7;
+            --default-button-hover-bg: #d8b4fe;
+        }
+
+        /* Скрываем стандартную кнопку переключения темы Django, чтобы она не сбивала настройки */
+        .theme-toggle {
+            display: none !important;
+        }
+
+        /* Дополнительные фиксы для полей ввода, чтобы они не были белыми */
+        input, textarea, select, .vTextField {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+            border: 1px solid #4c1d95 !important;
+        }
+    </style>
+{% endblock %}

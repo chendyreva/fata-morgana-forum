@@ -1,0 +1,86 @@
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class CustomUser(AbstractUser):
+    """Кастомный пользователь. Пока без новых полей, но в будущем сюда добавим аватарки."""
+    pass
+
+
+class Topic(models.Model):
+    """Тема обсуждения на форуме."""
+    title = models.CharField(max_length=255, verbose_name='Заголовок')
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='topics',
+        verbose_name='Автор'
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создана')
+
+    # Вот наше новое поле для закрепления:
+    is_pinned = models.BooleanField(default=False, verbose_name='Закрепить тему')
+
+    class Meta:
+        # Сначала закрепленные, потом новые по дате
+        ordering = ['-is_pinned', '-created_at']
+        verbose_name = 'Тема'
+        verbose_name_plural = 'Темы'
+
+    def __str__(self):
+        return self.title
+
+
+class Post(models.Model):
+    """Сообщение (ответ) внутри темы."""
+    topic = models.ForeignKey(
+        Topic,
+        on_delete=models.CASCADE,
+        related_name='posts',
+        verbose_name='Тема'
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='posts',
+        verbose_name='Автор'
+    )
+    content = models.TextField(verbose_name='Содержание')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создано')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Обновлено')
+
+    class Meta:
+        ordering = ['created_at']
+        verbose_name = 'Сообщение'
+        verbose_name_plural = 'Сообщения'
+
+    def __str__(self):
+        return f'Сообщение #{self.pk} от {self.author}'
+
+
+class Message(models.Model):
+    """Личные сообщения (чат)."""
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='sent_messages',
+        verbose_name='Отправитель'
+    )
+    receiver = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='received_messages',
+        verbose_name='Получатель'
+    )
+    content = models.TextField(verbose_name='Сообщение')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Отправлено')
+    is_read = models.BooleanField(default=False, verbose_name='Прочитано')
+
+    class Meta:
+        ordering = ['created_at']
+        verbose_name = 'Личное сообщение'
+        verbose_name_plural = 'Личные сообщения'
+
+    def __str__(self):
+        return f'От {self.sender} к {self.receiver}: {self.content[:20]}'

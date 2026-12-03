@@ -1,0 +1,33 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+    <h2>Регистрация</h2>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <!-- Выводим ошибки, если логин занят или пароли не совпали -->
+        {% if form.errors %}
+            <div style="color: #ff5555; margin-bottom: 15px;">
+                {{ form.errors }}
+            </div>
+        {% endif %}
+
+        <div style="margin-bottom: 15px;">
+            <label for="id_username">Имя пользователя (логин):</label><br>
+            {{ form.username }}
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label for="id_password1">Пароль:</label><br>
+            {{ form.password1 }}
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label for="id_password2">Подтверждение пароля:</label><br>
+            {{ form.password2 }}
+        </div>
+
+        <button type="submit">Зарегистрироваться</button>
+    </form>
+    
+    <p style="margin-top: 20px;">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+{% endblock %}

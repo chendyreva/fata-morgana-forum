@@ -1,0 +1,15 @@
+{% for msg in chat_messages %}
+    {% if msg.sender == user %}
+        <div style="align-self: flex-end; background-color: var(--card-border); color: white; padding: 10px 15px; border-radius: 15px 15px 0 15px; max-width: 70%;">
+            {{ msg.content|linebreaksbr }}
+            <div style="font-size: 0.7em; color: #ddd; text-align: right; margin-top: 5px;">{{ msg.created_at|date:"H:i" }}</div>
+        </div>
+    {% else %}
+        <div style="align-self: flex-start; background-color: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-color); padding: 10px 15px; border-radius: 15px 15px 15px 0; max-width: 70%;">
+            {{ msg.content|linebreaksbr }}
+            <div style="font-size: 0.7em; color: var(--meta-color); text-align: left; margin-top: 5px;">{{ msg.created_at|date:"H:i" }}</div>
+        </div>
+    {% endif %}
+{% empty %}
+    <p style="text-align: center; color: var(--meta-color); margin-top: auto; margin-bottom: auto;">Сообщений пока нет. Напишите первым!</p>
+{% endfor %}

@@ -1,0 +1,248 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ФАТА МОРГАНА</title>
+    <style>
+        /* --- 1. ПЕРЕМЕННЫЕ ДЛЯ ТЕМНОЙ ТЕМЫ (по умолчанию) --- */
+        :root {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --heading-color: #e5e7eb;
+            --card-bg: #1e112a;
+            --card-border: #4c1d95;
+            --link-color: #a855f7;
+            --link-hover: #d8b4fe;
+            --input-bg: #111111;
+            --input-border: #444444;
+            --meta-color: #9ca3af;
+
+            /* ФОНОВАЯ КАРТИНКА ДЛЯ ТЕМНОЙ ТЕМЫ */
+            /* Если переименуешь файл в dark_bg.jpg, удали .jpeg в конце названия */
+            --bg-image: url('{% static "images/dark_bg.jpg.jpeg" %}');
+            --bg-overlay: rgba(0, 0, 0, 0.75); /* Темное затемнение для темной темы */
+        }
+
+        /* --- 2. ПЕРЕМЕННЫЕ ДЛЯ СВЕТЛОЙ ТЕМЫ --- */
+        body.light-theme {
+            --bg-color: #f3f4f6;       /* Светло-серый фон */
+            --text-color: #1f2937;     /* Темно-серый текст */
+            --heading-color: #111827;
+            --card-bg: #ffffff;        /* Белые карточки */
+            --card-border: #d1d5db;    /* Светлая окантовка */
+            --link-color: #7e22ce;     /* Темно-фиолетовый */
+            --link-hover: #9333ea;
+            --input-bg: #ffffff;
+            --input-border: #d1d5db;
+            --meta-color: #6b7280;
+
+            /* ФОНОВАЯ КАРТИНКА ДЛЯ СВЕТЛОЙ ТЕМЫ */
+            --bg-image: url('{% static "images/light_bg.jpg.jpeg" %}');
+            --bg-overlay: rgba(255, 255, 255, 0.75); /* Светлое затемнение для светлой темы */
+        }
+
+        /* --- 3. БАЗОВЫЕ СТИЛИ (используют переменные) --- */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px auto;
+            max-width: 800px;
+            /* Оставляем цвет фона на случай, если картинки нет */
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 0 20px;
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+
+            /* Настройки фоновой картинки */
+            /* Сначала идет полупрозрачный слой (overlay), потом картинка */
+            background-image: linear-gradient(var(--bg-overlay), var(--bg-overlay)), var(--bg-image);
+            background-repeat: no-repeat;
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center center;
+        }
+
+        /* Ссылки */
+        a { color: var(--link-color); text-decoration: none; transition: color 0.2s; }
+        a:hover { text-decoration: underline; color: var(--link-hover); }
+
+        /* Линии-разделители */
+        hr { border: 0; border-top: 1px solid var(--card-border); margin: 20px 0; }
+
+        /* Заголовки */
+        h2, h3 { color: var(--heading-color); }
+
+        /* Карточки тем */
+        .topic-card {
+            border: 1px solid var(--card-border);
+            background-color: var(--card-bg);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .topic-card h3 { margin-top: 0; }
+
+        /* СИРЕНЕВЫЙ ТЕКСТ С ТЕМНОЙ ОКАНТОВКОЙ */
+        .topic-card h3 a {
+            color: var(--link-color);
+            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 0px 8px rgba(168, 85, 247, 0.4);
+            transition: all 0.2s ease-in-out;
+        }
+
+        /* В светлой теме убираем черную обводку */
+        body.light-theme .topic-card h3 a {
+            text-shadow: none;
+            color: var(--link-color);
+        }
+
+        .topic-card h3 a:hover {
+            color: var(--link-hover);
+            text-decoration: none;
+            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 0px 12px rgba(168, 85, 247, 0.8);
+        }
+
+        body.light-theme .topic-card h3 a:hover {
+            text-shadow: 0px 0px 8px rgba(168, 85, 247, 0.3);
+        }
+
+        /* Сообщения в теме */
+        .post { border-bottom: 1px solid var(--card-border); padding: 15px 0; }
+        .post:last-child { border-bottom: none; }
+
+        /* Мета-информация */
+        .meta { color: var(--meta-color); font-size: 0.9em; margin-bottom: 5px; }
+
+        /* Поля ввода */
+        input[type="text"], input[type="password"], textarea {
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--input-border);
+            border-radius: 6px;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 15px;
+            width: 100%;
+            box-sizing: border-box;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--link-color);
+        }
+
+        /* Кнопки */
+        button {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: var(--card-border);
+            border-color: var(--link-color);
+        }
+
+        /* Шапка сайта */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        /* Фикс для логотипа */
+        header h1 { margin: 0; white-space: nowrap; }
+
+        /* Кнопка переключения темы */
+        .theme-toggle {
+            background: transparent;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            margin-right: 15px;
+        }
+        .theme-toggle:hover {
+            background: transparent;
+            transform: scale(1.1);
+        }
+
+        .user-controls {
+            display: flex;
+            align-items: center;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>
+            <a href="{% url 'topic_list' %}" style="color: var(--link-color); text-shadow: 0 0 12px rgba(168, 85, 247, 0.7); text-decoration: none; font-weight: 900; font-size: 1.6em;">
+                ФАТА МОРГАНА
+            </a>
+        </h1>
+
+               <div class="user-controls">
+            <!-- Кнопка переключения темы -->
+            <button class="theme-toggle" id="theme-toggle" title="Сменить тему">🌓</button>
+
+            {% if user.is_authenticated %}
+                <!-- Ссылка на входящие сообщения -->
+                <a href="{% url 'inbox' %}" style="font-size: 14px; margin-right: 15px; text-decoration: none; font-weight: bold;">
+                    💬 Сообщения
+                </a>
+
+                <span style="color: var(--meta-color); font-size: 14px;">Привет, <a href="{% url 'user_profile' user.username %}" style="color: var(--link-color); font-weight: bold; text-decoration: none;">{{ user.username }}</a>!</span>
+                <form action="{% url 'logout' %}" method="post" style="display: inline; margin-left: 10px;">
+                    {% csrf_token %}
+                    <button type="submit" style="padding: 4px 10px; font-size: 13px;">Выйти</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; margin-left: 10px;">Войти</a>
+                <a href="{% url 'register' %}" style="margin-left: 10px; font-size: 14px;">Регистрация</a>
+            {% endif %}
+        </div>
+    </header>
+    <hr>
+
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Скрипт для переключения темы -->
+    <script>
+        // 1. Проверяем, сохранял ли пользователь тему ранее
+        const currentTheme = localStorage.getItem('theme');
+
+        // Если сохранял и это 'light' — включаем светлую тему
+        if (currentTheme === 'light') {
+            document.body.classList.add('light-theme');
+        }
+
+        // 2. Обработчик клика по кнопке
+        document.getElementById('theme-toggle').addEventListener('click', function() {
+            // Переключаем класс light-theme на теге body
+            document.body.classList.toggle('light-theme');
+
+            // 3. Проверяем, какая тема стала активной, и сохраняем в localStorage
+            let theme = 'dark';
+            if (document.body.classList.contains('light-theme')) {
+                theme = 'light';
+            }
+            localStorage.setItem('theme', theme);
+        });
+    </script>
+</body>
+</html>

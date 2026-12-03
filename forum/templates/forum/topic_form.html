@@ -1,0 +1,16 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+    <h2>Создать новую тему</h2>
+
+    <form method="post">
+        <!-- Обязательный тег для безопасности Django -->
+        {% csrf_token %}
+        
+        <!-- Выводим форму в виде параграфов -->
+        {{ form.as_p }}
+        
+        <button type="submit" style="padding: 5px 15px; cursor: pointer;">Создать</button>
+        <a href="{% url 'topic_list' %}" style="margin-left: 10px;">Отмена</a>
+    </form>
+{% endblock %}

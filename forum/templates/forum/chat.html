@@ -1,0 +1,87 @@
+{% extends 'forum/base.html' %}
+
+{% block content %}
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'user_profile' chat_user.username %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none; display: inline-block;">
+            &larr; Вернуться в профиль
+        </a>
+    </div>
+
+    <h2 style="color: var(--link-color);">Чат с {{ chat_user.username }}</h2>
+    
+    <!-- Окно с сообщениями -->
+    <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 20px; height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+        {% include 'forum/chat_messages.html' %}
+    </div>
+
+    <!-- Форма отправки -->
+    <form method="post" id="chat-form">
+        {% csrf_token %}
+        <div style="display: flex; gap: 10px; align-items: flex-end;">
+            <div style="flex: 1;">
+                {{ form.content }}
+            </div>
+            <button type="submit" style="padding: 10px 20px;">Отправить</button>
+        </div>
+    </form>
+
+        <script>
+        const chatBox = document.getElementById('chat-box');
+        const form = document.getElementById('chat-form');
+        const textarea = document.querySelector('#chat-form textarea');
+
+        // 1. Функция для прокрутки окна чата вниз
+        function scrollToBottom() {
+            if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // 2. Функция для подгрузки новых сообщений
+        function refreshMessages() {
+            fetch("{% url 'chat_messages' chat_user.username %}")
+                .then(response => response.text())
+                .then(html => {
+                    // Если сообщения изменились, обновляем и прокручиваем
+                    if (chatBox.innerHTML.trim() !== html.trim()) {
+                        chatBox.innerHTML = html;
+                        scrollToBottom();
+                    }
+                });
+        }
+
+        // 3. ОТПРАВКА БЕЗ ПЕРЕЗАГРУЗКИ СТРАНИЦЫ
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); // Отменяем стандартную перезагрузку страницы!
+
+                const formData = new FormData(form);
+
+                // Отправляем сообщение на сервер "тихо", в фоне
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => {
+                    if (response.ok || response.redirected) {
+                        textarea.value = ''; // Очищаем поле ввода
+                        refreshMessages(); // Сразу же подгружаем новое сообщение
+                    }
+                });
+            });
+
+            // 4. Отправка по Enter (вызываем отправку формы)
+            textarea.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    // Имитируем нажатие на кнопку Submit
+                    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }
+            });
+        }
+
+        // 5. При загрузке страницы прокручиваем вниз и включаем таймер
+        document.addEventListener('DOMContentLoaded', () => {
+            scrollToBottom();
+            setInterval(refreshMessages, 3000); // Каждые 3 секунды
+        });
+    </script>
+{% endblock %}
