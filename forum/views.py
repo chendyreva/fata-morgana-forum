@@ -8,8 +8,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
 from django.views.generic.edit import FormMixin
 from .models import Topic, Post, Message
-from .forms import TopicForm, PostForm, RegisterForm, MessageForm
-
+from .forms import TopicForm, PostForm, RegisterForm, MessageForm, AvatarForm
 User = get_user_model()
 
 
