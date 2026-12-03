@@ -3,7 +3,7 @@
 {% block content %}
 
     <!-- Кнопка Назад и кнопки управления темой в одной строке -->
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
 
         <!-- Кнопка НАЗАД -->
         <a href="{% url 'topic_list' %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none;">
@@ -19,8 +19,8 @@
         {% endif %}
     </div>
 
+    <!-- Заголовок и информация о теме -->
     <h2>{{ topic.title }}</h2>
-
     <p class="meta">Автор темы: <a href="{% url 'user_profile' topic.author.username %}" style="font-weight: bold; color: var(--link-color);">{{ topic.author.username }}</a> | Создана: {{ topic.created_at|date:"d.m.Y H:i" }}</p>
     <hr>
 
@@ -30,11 +30,12 @@
     {% for post in topic.posts.all %}
         <div class="post">
             <!-- Шапка сообщения (автор и кнопки) -->
-            <div class="meta" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="meta" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <div>
                    Автор: <a href="{% url 'user_profile' post.author.username %}" style="font-weight: bold; color: var(--link-color);">{{ post.author.username }}</a> | {{ post.created_at|date:"d.m.Y H:i" }}
                 </div>
 
+                <!-- Кнопки редактирования/удаления сообщения (только для автора) -->
                 {% if user == post.author %}
                 <div>
                     <a href="{% url 'post_edit' post.pk %}" style="font-size: 0.9em; margin-right: 10px; color: #a855f7;">✎ Редактировать</a>
@@ -50,22 +51,30 @@
         </div>
         <hr>
     {% empty %}
-        <p>Пока нет сообщений. Будь первой!</p>
+        <p>Пока нет сообщений. Будьте первым!</p>
     {% endfor %}
     <!-- КОНЕЦ ЦИКЛА -->
 
-    <!-- БЛОК С ФОРМОЙ ОТВЕТА -->
-    <h3>Оставить сообщение:</h3>
-    <form method="post" id="reply-form">
-        {% csrf_token %}
-        <div style="margin-bottom: 10px;">
-            {{ form.content }}
+    <!-- НОЧНОЙ РЕЖИМ ИЛИ ФОРМА ОТВЕТА -->
+    {% if is_night_time %}
+        <div style="background-color: rgba(127, 29, 29, 0.8); border: 1px solid #991b1b; color: white; padding: 15px; border-radius: 8px; margin-top: 20px; text-align: center;">
+            🌙 <strong>Ночной режим!</strong> С 23:00 до 08:00 ответы в темах приостановлены. Если очень нужно — напишите автору в <a href="{% url 'chat' topic.author.username %}" style="color: #fca5a5; text-decoration: underline;">личные сообщения</a>.
         </div>
-        <button type="submit" style="padding: 8px 20px; cursor: pointer; font-size: 16px;">
-            Отправить (Shift+Enter)
-        </button>
-    </form>
+    {% else %}
+        <!-- БЛОК С ФОРМОЙ ОТВЕТА -->
+        <h3>Оставить сообщение:</h3>
+        <form method="post" id="reply-form">
+            {% csrf_token %}
+            <div style="margin-bottom: 10px;">
+                {{ form.content }}
+            </div>
+            <button type="submit" style="padding: 8px 20px; cursor: pointer; font-size: 16px;">
+                Отправить (Shift+Enter)
+            </button>
+        </form>
+    {% endif %}
 
+    <!-- ЭТИ ДВЕ ВЕЩИ ВСЕГДА ВНИЗУ -->
     <p style="margin-top: 20px;"><a href="{% url 'topic_list' %}">&larr; Вернуться ко всем темам</a></p>
 
     <!-- СКРИПТ ДЛЯ ОТПРАВКИ ПО SHIFT+ENTER -->

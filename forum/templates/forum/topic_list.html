@@ -17,8 +17,13 @@
         Все темы
     </h2>
 
-    <p style="margin-bottom: 20px;"><a href="{% url 'topic_create' %}"><strong>+ Создать новую тему</strong></a></p>
-
+    {% if is_night_time %}
+        <div style="background-color: rgba(127, 29, 29, 0.8); border: 1px solid #991b1b; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+            🌙 <strong>Ночной режим!</strong> С 23:00 до 08:00 создание тем приостановлено. Но вы можете писать в <a href="{% url 'inbox' %}" style="color: #fca5a5; text-decoration: underline;">личные сообщения</a>!
+        </div>
+    {% else %}
+        <p style="margin-bottom: 20px;"><a href="{% url 'topic_create' %}"><strong>+ Создать новую тему</strong></a></p>
+    {% endif %}
     {% for topic in topics %}
         <div class="topic-card">
             {% if topic.is_pinned %}📌{% endif %}

@@ -1,3 +1,6 @@
+import datetime
+from django.utils import timezone
+from django.http import HttpResponse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import PasswordChangeView
@@ -11,6 +14,11 @@ from .models import Topic, Post, Message
 from django.http import JsonResponse
 from .forms import TopicForm, PostForm, RegisterForm, MessageForm, AvatarForm
 User = get_user_model()
+
+def is_night_time():
+    """Проверяет, наступило ли ночное время (с 23:00 до 08:00)."""
+    now = timezone.localtime(timezone.now()).time()
+    return now.hour >= 23 or now.hour < 8
 
 
 class TopicListView(ListView):
@@ -30,6 +38,10 @@ class TopicDetailView(LoginRequiredMixin, FormMixin, DetailView):
         return reverse('topic_detail', kwargs={'pk': self.object.pk})
 
     def post(self, request, *args, **kwargs):
+        # НОВАЯ ПРОВЕРКА НА НОЧНОЕ ВРЕМЯ
+        if is_night_time():
+            return HttpResponse("🌙 Ночной режим: ответы в темах приостановлены до 08:00. Вы можете пользоваться личными сообщениями.", status=403)
+
         self.object = self.get_object()
         form = self.get_form()
         if form.is_valid():
@@ -49,6 +61,14 @@ class TopicCreateView(LoginRequiredMixin, CreateView):
     form_class = TopicForm
     template_name = 'forum/topic_form.html'
     success_url = reverse_lazy('topic_list')
+
+    # НОВАЯ ПРОВЕРКА НА НОЧНОЕ ВРЕМЯ
+    def dispatch(self, request, *args, **kwargs):
+        if is_night_time():
+            return HttpResponse(
+                "🌙 Ночной режим: создание тем приостановлено до 08:00. Вы можете пользоваться личными сообщениями.",
+                status=403)
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         form.instance.author = self.request.user
