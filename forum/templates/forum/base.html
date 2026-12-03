@@ -255,7 +255,7 @@
             });
         }
 
-                // 2. Уведомления и Счетчик
+                        // 2. Уведомления, Звук и Счетчик
         {% if user.is_authenticated %}
         let previousUnreadCount = parseInt("{{ unread_count|default:0 }}") || 0;
         const notifyBtn = document.getElementById('notify-btn');
@@ -263,13 +263,40 @@
         // Проверяем, не отключил ли пользователь уведомления вручную на самом сайте
         let isMuted = localStorage.getItem('notifications_muted') === 'true';
 
+        // Генератор мягкого звука колокольчика (без внешних файлов)
+        function playNotificationSound() {
+            if (isMuted) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'sine';
+                // Двойной мягкий перелив (ноты Ми и Си)
+                osc.frequency.setValueAtTime(659.25, ctx.currentTime);
+                osc.frequency.setValueAtTime(987.77, ctx.currentTime + 0.12);
+
+                gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start();
+                osc.stop(ctx.currentTime + 0.45);
+            } catch (e) {
+                console.log("Браузер заблокировал автовоспроизведение звука до клика по странице:", e);
+            }
+        }
+
         // Обновляем внешний вид кнопки в зависимости от статуса
         function updateNotifyButton() {
             if (!notifyBtn) return;
             if ("Notification" in window && Notification.permission === "granted" && !isMuted) {
                 notifyBtn.innerText = '🔔';
                 notifyBtn.style.opacity = '1';
-                notifyBtn.title = 'Уведомления включены (нажмите, чтобы выключить)';
+                notifyBtn.title = 'Уведомления и звук включены (нажмите, чтобы выключить)';
             } else {
                 notifyBtn.innerText = '🔕';
                 notifyBtn.style.opacity = '0.6';
@@ -277,9 +304,10 @@
             }
         }
 
-        // Безопасная отправка уведомления
+        // Безопасная отправка уведомления со звуком
         function showBrowserNotification(title, bodyText) {
-            if (isMuted) return; // Если пользователь нажал 🔕, уведомление не показываем
+            if (isMuted) return;
+            playNotificationSound(); // Проигрываем звук
             if (!("Notification" in window) || Notification.permission !== "granted") return;
             try {
                 new Notification(title, { body: bodyText });
@@ -299,19 +327,17 @@
                     return;
                 }
 
-                // Если разрешение в браузере уже есть — просто переключаем звук/показ на сайте
                 if (Notification.permission === "granted") {
                     isMuted = !isMuted;
                     localStorage.setItem('notifications_muted', isMuted);
                     updateNotifyButton();
 
                     if (!isMuted) {
-                        showBrowserNotification("Уведомления включены 🔔", "Вы снова будете получать оповещения о сообщениях.");
+                        showBrowserNotification("Уведомления включены 🔔", "Звук и оповещения о сообщениях активны.");
                     }
                     return;
                 }
 
-                // Если разрешения еще нет — запрашиваем его у браузера
                 const handlePermission = function(permission) {
                     if (permission === "granted") {
                         isMuted = false;
@@ -319,7 +345,7 @@
                         updateNotifyButton();
                         showBrowserNotification("Уведомления включены 🔔", "Теперь вы не пропустите новые сообщения.");
                     } else {
-                        alert("Вы отклонили запрос на уведомления. Разрешите их в настройках браузера (значок замочка в адресной строке).");
+                        alert("Вы отклонили запрос на уведомления. Разрешите их в настройках браузера.");
                     }
                 };
 
@@ -357,8 +383,6 @@
                 .catch(error => console.log('Ошибка счетчика:', error));
         }, 3000);
         {% endif %}
-
     </script>
-
 </body>
 </html>
