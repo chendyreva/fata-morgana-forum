@@ -196,7 +196,9 @@
             {% if user.is_authenticated %}
 
                 <!-- Кнопка уведомлений -->
-                <button id="notify-btn" onclick="enableNotifications()" style="background: transparent; border: none; cursor: pointer; font-size: 18px; margin-right: 15px; padding: 0;" title="Включить уведомления">🔔</button>
+                <button id="notify-btn" title="Включить уведомления" style="...">🔔</button>
+
+🔔</button>
 
                 <!-- Ссылка на сообщения с обновляемым счетчиком -->
                 <a href="{% url 'inbox' %}" style="font-size: 14px; margin-right: 15px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center;">
@@ -258,16 +260,25 @@
         {% if user.is_authenticated %}
         let previousUnreadCount = parseInt("{{ unread_count|default:0 }}");
 
-        function enableNotifications() {
-            if (!("Notification" in window)) {
-                alert("Ваш браузер не поддерживает уведомления :(");
-                return;
-            }
-            Notification.requestPermission().then(function(permission) {
-                if (permission === "granted") {
-                    document.getElementById('notify-btn').innerText = '🔕';
-                    new Notification("Уведомления включены!", { body: "Теперь вы не пропустите новые сообщения." });
+                // Функция включения уведомлений
+        const notifyBtn = document.getElementById('notify-btn');
+        if (notifyBtn) {
+            notifyBtn.addEventListener('click', function() {
+                // alert("Кнопка нажата! Ищу поддержку..."); // Раскомментируй, если хочешь проверить, что клик работает
+
+                if (!("Notification" in window)) {
+                    alert("Ваш браузер не поддерживает уведомления :( Попробуйте Google Chrome или Яндекс.Браузер.");
+                    return;
                 }
+
+                Notification.requestPermission().then(function(permission) {
+                    if (permission === "granted") {
+                        notifyBtn.innerText = '🔕'; // Меняем иконку на перечеркнутую
+                        new Notification("Уведомления включены!", { body: "Теперь вы не пропустите новые сообщения." });
+                    } else {
+                        alert("Вы отклонили запрос на уведомления. Разрешите их в настройках браузера (замочек в адресной строке).");
+                    }
+                });
             });
         }
 
