@@ -167,7 +167,7 @@
             font-size: 20px;
             cursor: pointer;
             padding: 5px;
-            margin-right: 15px;
+            margin-right: 10px;
         }
         .theme-toggle:hover {
             background: transparent;
@@ -194,7 +194,11 @@
             <button class="theme-toggle" id="theme-toggle" title="Сменить тему">🌓</button>
 
             {% if user.is_authenticated %}
-                <!-- Ссылка на входящие сообщения с обновляемым счетчиком -->
+
+                <!-- Кнопка уведомлений -->
+                <button id="notify-btn" onclick="enableNotifications()" style="background: transparent; border: none; cursor: pointer; font-size: 18px; margin-right: 15px; padding: 0;" title="Включить уведомления">🔔</button>
+
+                <!-- Ссылка на сообщения с обновляемым счетчиком -->
                 <a href="{% url 'inbox' %}" style="font-size: 14px; margin-right: 15px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center;">
                     💬 Сообщения
                     <span id="unread-badge" style="background-color: #ef4444; color: white; font-size: 11px; font-weight: bold; border-radius: 10px; padding: 2px 6px; margin-left: 6px; box-shadow: 0 0 5px rgba(239, 68, 68, 0.5); {% if unread_count == 0 %}display: none;{% endif %}">
@@ -202,11 +206,24 @@
                     </span>
                 </a>
 
-                <span style="color: var(--meta-color); font-size: 14px;">Привет, <a href="{% url 'user_profile' user.username %}" style="color: var(--link-color); font-weight: bold; text-decoration: none;">{{ user.username }}</a>!</span>
+                <!-- Аватарка и имя -->
+                <span style="color: var(--meta-color); font-size: 14px; display: flex; align-items: center;">
+                    <span style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; margin-right: 8px; background-color: var(--card-border); display: flex; justify-content: center; align-items: center; font-size: 12px;">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            👤
+                        {% endif %}
+                    </span>
+                    Привет, <a href="{% url 'user_profile' user.username %}" style="color: var(--link-color); font-weight: bold; text-decoration: none; margin-left: 5px;">{{ user.username }}</a>!
+                </span>
+
+                <!-- Выход -->
                 <form action="{% url 'logout' %}" method="post" style="display: inline; margin-left: 10px;">
                     {% csrf_token %}
                     <button type="submit" style="padding: 4px 10px; font-size: 13px;">Выйти</button>
                 </form>
+
             {% else %}
                 <a href="{% url 'login' %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; margin-left: 10px;">Войти</a>
                 <a href="{% url 'register' %}" style="margin-left: 10px; font-size: 14px;">Регистрация</a>
@@ -220,15 +237,14 @@
         {% endblock %}
     </main>
 
-    <!-- Скрипт для переключения темы и обновления счетчика -->
+    <!-- Скрипты -->
     <script>
-        // 1. Проверяем, сохранял ли пользователь тему ранее
+        // 1. Переключение темы
         const currentTheme = localStorage.getItem('theme');
         if (currentTheme === 'light') {
             document.body.classList.add('light-theme');
         }
 
-        // 2. Обработчик клика по кнопке темы
         document.getElementById('theme-toggle').addEventListener('click', function() {
             document.body.classList.toggle('light-theme');
             let theme = 'dark';
@@ -238,13 +254,34 @@
             localStorage.setItem('theme', theme);
         });
 
-        // 3. АВТООБНОВЛЕНИЕ СЧЕТЧИКА НЕПРОЧИТАННЫХ (каждые 3 секунды)
+        // 2. Уведомления и Счетчик
         {% if user.is_authenticated %}
+        let previousUnreadCount = parseInt("{{ unread_count|default:0 }}");
+
+        function enableNotifications() {
+            if (!("Notification" in window)) {
+                alert("Ваш браузер не поддерживает уведомления :(");
+                return;
+            }
+            Notification.requestPermission().then(function(permission) {
+                if (permission === "granted") {
+                    document.getElementById('notify-btn').innerText = '🔕';
+                    new Notification("Уведомления включены!", { body: "Теперь вы не пропустите новые сообщения." });
+                }
+            });
+        }
+
+        if (Notification.permission === "granted") {
+            document.getElementById('notify-btn').innerText = '🔕';
+        }
+
+        // Автообновление каждые 3 секунды
         setInterval(function() {
             fetch("{% url 'api_unread_count' %}")
                 .then(response => response.json())
                 .then(data => {
                     const badge = document.getElementById('unread-badge');
+
                     if (badge) {
                         if (data.count > 0) {
                             badge.textContent = data.count;
@@ -253,9 +290,16 @@
                             badge.style.display = 'none';
                         }
                     }
+
+                    if (data.count > previousUnreadCount && Notification.permission === "granted") {
+                        new Notification("Фата Моргана 💬", {
+                            body: "У вас новое сообщение! Загляните в чат."
+                        });
+                    }
+                    previousUnreadCount = data.count;
                 })
                 .catch(error => console.log('Ошибка счетчика:', error));
-        }, 3000); // 3000 миллисекунд = 3 секунды
+        }, 3000);
         {% endif %}
     </script>
 </body>
