@@ -8,6 +8,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
 from django.views.generic.edit import FormMixin
 from .models import Topic, Post, Message
+from django.http import JsonResponse
 from .forms import TopicForm, PostForm, RegisterForm, MessageForm, AvatarForm
 User = get_user_model()
 
@@ -189,10 +190,17 @@ class InboxView(LoginRequiredMixin, TemplateView):
         for msg in messages:
             other_user = msg.receiver if msg.sender == current_user else msg.sender
             if other_user not in dialogs:
-                dialogs[other_user] = msg
+                # Проверяем, есть ли непрочитанные сообщения от этого пользователя
+                has_unread = Message.objects.filter(
+                    sender=other_user, receiver=current_user, is_read=False
+                ).exists()
+
+                dialogs[other_user] = {
+                    'last_msg': msg,
+                    'has_unread': has_unread
+                }
         context['dialogs'] = dialogs
         return context
-
 
 class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
     template_name = 'forum/password_change.html'
@@ -211,3 +219,35 @@ class AvatarUpdateView(LoginRequiredMixin, UpdateView):
 
     def get_success_url(self):
         return reverse_lazy('user_profile', kwargs={'username': self.request.user.username})
+
+# --- API ДЛЯ СЧЕТЧИКА СООБЩЕНИЙ ---
+def get_unread_count(request):
+    if request.user.is_authenticated:
+        count = Message.objects.filter(receiver=request.user, is_read=False).count()
+        return JsonResponse({'count': count})
+    return JsonResponse({'count': 0})
+
+
+class InboxListView(LoginRequiredMixin, TemplateView):
+    template_name = 'forum/inbox_list.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        current_user = self.request.user
+        messages = Message.objects.filter(
+            Q(sender=current_user) | Q(receiver=current_user)
+        ).order_by('-created_at')
+
+        dialogs = {}
+        for msg in messages:
+            other_user = msg.receiver if msg.sender == current_user else msg.sender
+            if other_user not in dialogs:
+                has_unread = Message.objects.filter(
+                    sender=other_user, receiver=current_user, is_read=False
+                ).exists()
+                dialogs[other_user] = {
+                    'last_msg': msg,
+                    'has_unread': has_unread
+                }
+        context['dialogs'] = dialogs
+        return context

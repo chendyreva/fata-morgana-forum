@@ -8,34 +8,22 @@
         </a>
     </div>
 
-    <div style="background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; overflow: hidden;">
-        {% for user, last_msg in dialogs.items %}
-            <a href="{% url 'chat' user.username %}" style="display: flex; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--card-border); text-decoration: none; color: var(--text-color); transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--input-bg)'" onmouseout="this.style.backgroundColor='transparent'">
-                
-                <!-- Аватарка -->
-                <div style="width: 50px; height: 50px; border-radius: 50%; background-color: var(--card-border); display: flex; justify-content: center; align-items: center; font-size: 24px; margin-right: 15px; flex-shrink: 0;">
-                    👤
-                </div>
-                
-                <!-- Информация о диалоге -->
-                <div style="flex: 1; overflow: hidden;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                        <strong style="color: var(--link-color); font-size: 16px;">{{ user.username }}</strong>
-                        <span class="meta" style="font-size: 0.8em;">{{ last_msg.created_at|date:"d.m.Y H:i" }}</span>
-                    </div>
-                    <!-- Показываем последнее сообщение -->
-                    <div style="color: var(--meta-color); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                        {% if last_msg.sender == request.user %}
-                            <span style="color: #6b7280;">Вы:</span> 
-                        {% endif %}
-                        {{ last_msg.content }}
-                    </div>
-                </div>
-            </a>
-        {% empty %}
-            <div style="padding: 30px; text-align: center; color: var(--meta-color);">
-                У вас пока нет диалогов. Найдите пользователя на форуме и напишите ему!
-            </div>
-        {% endfor %}
+    <!-- Контейнер для списка диалогов -->
+    <div id="inbox-container" style="background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; overflow: hidden;">
+        {% include 'forum/inbox_list.html' %}
     </div>
+
+    <!-- СКРИПТ АВТООБНОВЛЕНИЯ СПИСКА -->
+    <script>
+        setInterval(function() {
+            fetch("{% url 'inbox_api' %}")
+                .then(response => response.text())
+                .then(html => {
+                    const container = document.getElementById('inbox-container');
+                    if (container.innerHTML.trim() !== html.trim()) {
+                        container.innerHTML = html;
+                    }
+                });
+        }, 3000); // Обновляем каждые 3 секунды
+    </script>
 {% endblock %}

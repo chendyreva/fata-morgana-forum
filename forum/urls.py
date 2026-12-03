@@ -21,4 +21,7 @@ urlpatterns = [
     path('inbox/', views.InboxView.as_view(), name='inbox'),
 
     path('avatar/', views.AvatarUpdateView.as_view(), name='avatar_update'),
+
+    path('api/unread-count/', views.get_unread_count, name='api_unread_count'),
+    path('inbox/api/', views.InboxListView.as_view(), name='inbox_api'),
 ]
