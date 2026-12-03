@@ -200,3 +200,15 @@ class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
 
     def get_success_url(self):
         return reverse_lazy('user_profile', kwargs={'username': self.request.user.username})
+
+
+class AvatarUpdateView(LoginRequiredMixin, UpdateView):
+    model = User
+    form_class = AvatarForm
+    template_name = 'forum/avatar_form.html'
+
+    def get_object(self):
+        return self.request.user  # Всегда редактируем самого себя
+
+    def get_success_url(self):
+        return reverse_lazy('user_profile', kwargs={'username': self.request.user.username})

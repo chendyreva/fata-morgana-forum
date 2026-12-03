@@ -19,4 +19,6 @@ urlpatterns = [
     path('chat/<str:username>/', views.ChatView.as_view(), name='chat'),
     path('chat/<str:username>/messages/', views.ChatMessagesView.as_view(), name='chat_messages'),
     path('inbox/', views.InboxView.as_view(), name='inbox'),
+
+    path('avatar/', views.AvatarUpdateView.as_view(), name='avatar_update'),
 ]

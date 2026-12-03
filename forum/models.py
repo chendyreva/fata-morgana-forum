@@ -4,7 +4,9 @@ from django.db import models
 
 
 class CustomUser(AbstractUser):
-    """Кастомный пользователь. Пока без новых полей, но в будущем сюда добавим аватарки."""
+    """Кастомный пользователь."""
+    # Новое поле для аватарки. upload_to означает, что картинки будут лежать в папке media/avatars/
+    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True, verbose_name='Аватарка')
     pass
 
 

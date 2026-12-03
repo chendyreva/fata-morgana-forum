@@ -1,0 +1,14 @@
+{% extends 'forum/base.html' %}
+{% block content %}
+    <div style="max-width: 500px; margin: 0 auto; background-color: var(--card-bg); padding: 20px; border: 1px solid var(--card-border); border-radius: 8px;">
+        <h2>Загрузка аватарки</h2>
+        <form method="post" enctype="multipart/form-data"> <!-- enctype ОЧЕНЬ ВАЖЕН для картинок! -->
+            {% csrf_token %}
+            <div style="margin-bottom: 20px;">
+                {{ form.as_p }}
+            </div>
+            <button type="submit" style="padding: 10px 20px;">Сохранить</button>
+            <a href="{% url 'user_profile' user.username %}" style="margin-left: 15px;">Отмена</a>
+        </form>
+    </div>
+{% endblock %}
