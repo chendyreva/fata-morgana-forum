@@ -33,7 +33,9 @@
             <!-- КАРТИНКА (если есть) -->
             {% if msg.image %}
                 <div style="margin-top: 10px;">
-                    <img src="{{ msg.image.url }}" style="max-width: 100%; max-height: 250px; border-radius: 8px; display: block;">
+                    <a href="{{ msg.image.url }}" target="_blank">
+                        <img src="{{ msg.image.url }}" style="max-width: 100%; max-height: 250px; border-radius: 8px; display: block;">
+                    </a>
                 </div>
             {% endif %}
 

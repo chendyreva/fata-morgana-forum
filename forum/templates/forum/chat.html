@@ -10,7 +10,7 @@
     <h2 style="color: var(--link-color);">Чат с {{ chat_user.username }}</h2>
     
     <!-- Окно с сообщениями (адаптивная высота) -->
-    <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 20px; height: 60vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+    <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 20px; height: calc(100vh - 350px); min-height: 200px; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
         {% include 'forum/chat_messages.html' %}
     </div>
 
@@ -53,6 +53,14 @@
         function scrollToBottom() {
             window.scrollTo(0, document.body.scrollHeight);
             if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+            // Прокручиваем страницу до формы ввода (с задержкой для телефонов)
+            const formElement = document.getElementById('chat-form');
+            if (formElement) {
+                setTimeout(() => {
+                    formElement.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 150);
+            }
+        }
         }
 
         // 2. Подгрузка новых сообщений
