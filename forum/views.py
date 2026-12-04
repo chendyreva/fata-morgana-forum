@@ -1,6 +1,8 @@
 import datetime
 from django.utils import timezone
 from django.http import HttpResponse
+from .models import Topic, Post, Message, Reaction
+from django.db.models import Count
 from django.views import View
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -292,3 +294,36 @@ class DeleteMessageView(LoginRequiredMixin, View):
             return JsonResponse({'status': 'ok'})
         else:
             return JsonResponse({'status': 'error', 'message': 'Нет прав на удаление'}, status=403)
+
+
+# --- РЕАКЦИИ НА СООБЩЕНИЯ ---
+class ToggleReactionView(LoginRequiredMixin, View):
+    def post(self, request, message_id, *args, **kwargs):
+        try:
+            message = Message.objects.get(pk=message_id)
+        except Message.DoesNotExist:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено'}, status=404)
+
+        emoji = request.POST.get('emoji', '👍')
+
+        # Ищем, ставил ли уже этот пользователь реакцию на это сообщение
+        reaction = Reaction.objects.filter(message=message, user=request.user).first()
+
+        if reaction:
+            if reaction.emoji == emoji:
+                # Если кликнул на тот же эмодзи — убираем реакцию
+                reaction.delete()
+                action = 'removed'
+            else:
+                # Если кликнул на другой — меняем
+                reaction.emoji = emoji
+                reaction.save()
+                action = 'changed'
+        else:
+            # Если реакции не было — создаем
+            Reaction.objects.create(message=message, user=request.user, emoji=emoji)
+            action = 'added'
+
+        # Возвращаем обновленное количество и список эмодзи
+        reactions = message.reactions.values('emoji').annotate(count=models.Count('emoji'))
+        return JsonResponse({'status': 'ok', 'action': action})

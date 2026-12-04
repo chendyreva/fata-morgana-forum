@@ -99,3 +99,17 @@ class Message(models.Model):
 
     def __str__(self):
         return f'От {self.sender} к {self.receiver}: {self.content[:20]}'
+
+
+class Reaction(models.Model):
+    """Реакции на сообщения (лайки)"""
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name='reactions')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    emoji = models.CharField(max_length=10, default='👍') # По умолчанию лайк
+
+    class Meta:
+        # Один пользователь может поставить только одну реакцию на сообщение
+        unique_together = ('message', 'user')
+
+    def __str__(self):
+        return f'{self.emoji} от {self.user.username}'

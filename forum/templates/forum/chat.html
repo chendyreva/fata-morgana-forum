@@ -36,6 +36,23 @@
             <button type="submit" style="padding: 8px 12px; flex-shrink: 0;">Отправить</button>
         </div>
     </form>
+        // Открытие/закрытие меню с действиями
+        function toggleMenu(el) {
+            // Закрываем все остальные меню
+            document.querySelectorAll('.actions-menu').forEach(m => {
+                if (m !== el.nextElementSibling) m.style.display = 'none';
+            });
+            // Переключаем текущее
+            const menu = el.nextElementSibling;
+            menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
+        }
+
+        // Закрываем меню при клике в любом другом месте
+        document.addEventListener('click', function(e) {
+            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn')) {
+                document.querySelectorAll('.actions-menu').forEach(m => m.style.display = 'none');
+            }
+        });
 
     <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
 
@@ -137,5 +154,23 @@
             scrollToBottom();
             setInterval(refreshMessages, 1000);
         });
+
+                // Функция для отправки реакции
+        function addReaction(msgId, emoji) {
+            const formData = new FormData();
+            formData.append('emoji', emoji);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            fetch(`/chat/message/${msgId}/react/`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    refreshMessages(); // Обновляем чат, чтобы увидеть новый лайк
+                }
+            });
+        }
     </script>
 {% endblock %}
