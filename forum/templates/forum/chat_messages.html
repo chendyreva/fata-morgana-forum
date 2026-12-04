@@ -1,12 +1,43 @@
 {% for msg in chat_messages %}
     {% if msg.sender == user %}
+        <!-- ИСХОДЯЩЕЕ СООБЩЕНИЕ (справа) -->
         <div style="align-self: flex-end; background-color: var(--card-border); color: white; padding: 10px 15px; border-radius: 15px 15px 0 15px; max-width: 70%;">
+
+            <!-- ТЕКСТ -->
             {{ msg.content|linebreaksbr }}
-            <div style="font-size: 0.7em; color: #ddd; text-align: right; margin-top: 5px;">{{ msg.created_at|date:"H:i" }}</div>
+
+            <!-- КАРТИНКА (если есть) -->
+            {% if msg.image %}
+                <div style="margin-top: 10px;">
+                    <img src="{{ msg.image.url }}" style="max-width: 100%; max-height: 250px; border-radius: 8px; display: block;">
+                </div>
+            {% endif %}
+
+            <!-- ВРЕМЯ И ГАЛОЧКИ -->
+            <div style="font-size: 0.7em; color: #ddd; text-align: right; margin-top: 5px; display: flex; justify-content: flex-end; align-items: center;">
+                {{ msg.created_at|date:"H:i" }}
+                {% if msg.is_read %}
+                    <span style="color: #60a5fa; margin-left: 5px;" title="Прочитано">✓✓</span>
+                {% else %}
+                    <span style="color: #9ca3af; margin-left: 5px;" title="Отправлено">✓</span>
+                {% endif %}
+            </div>
         </div>
     {% else %}
+        <!-- ВХОДЯЩЕЕ СООБЩЕНИЕ (слева) -->
         <div style="align-self: flex-start; background-color: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-color); padding: 10px 15px; border-radius: 15px 15px 15px 0; max-width: 70%;">
+
+            <!-- ТЕКСТ -->
             {{ msg.content|linebreaksbr }}
+
+            <!-- КАРТИНКА (если есть) -->
+            {% if msg.image %}
+                <div style="margin-top: 10px;">
+                    <img src="{{ msg.image.url }}" style="max-width: 100%; max-height: 250px; border-radius: 8px; display: block;">
+                </div>
+            {% endif %}
+
+            <!-- ВРЕМЯ -->
             <div style="font-size: 0.7em; color: var(--meta-color); text-align: left; margin-top: 5px;">{{ msg.created_at|date:"H:i" }}</div>
         </div>
     {% endif %}

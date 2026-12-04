@@ -24,6 +24,9 @@ class Topic(models.Model):
     # Вот наше новое поле для закрепления:
     is_pinned = models.BooleanField(default=False, verbose_name='Закрепить тему')
 
+    # НОВОЕ ПОЛЕ:
+    image = models.ImageField(upload_to='topic_images/', blank=True, null=True, verbose_name='Картинка темы')
+
     class Meta:
         # Сначала закрепленные, потом новые по дате
         ordering = ['-is_pinned', '-created_at']
@@ -52,6 +55,9 @@ class Post(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создано')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Обновлено')
 
+    # НОВОЕ ПОЛЕ:
+    image = models.ImageField(upload_to='post_images/', blank=True, null=True, verbose_name='Картинка сообщения')
+
     class Meta:
         ordering = ['created_at']
         verbose_name = 'Сообщение'
@@ -75,9 +81,16 @@ class Message(models.Model):
         related_name='received_messages',
         verbose_name='Получатель'
     )
-    content = models.TextField(verbose_name='Сообщение')
+    # Добавили blank=True, как я писал ранее
+    content = models.TextField(verbose_name='Сообщение', blank=True)
+
+
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Отправлено')
+
     is_read = models.BooleanField(default=False, verbose_name='Прочитано')
+
+    # НОВОЕ ПОЛЕ:
+    image = models.ImageField(upload_to='chat_images/', blank=True, null=True, verbose_name='Картинка')
 
     class Meta:
         ordering = ['created_at']

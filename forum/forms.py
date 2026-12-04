@@ -8,7 +8,7 @@ from .models import Message
 class TopicForm(forms.ModelForm):
     class Meta:
         model = Topic
-        fields = ['title']
+        fields = ['title', 'image']
         labels = {
             'title': 'Заголовок темы'
         }
@@ -17,7 +17,7 @@ class TopicForm(forms.ModelForm):
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
-        fields = ['content']
+        fields = ['content', 'image']
         labels = {
             'content': 'Ваше сообщение'
         }
@@ -32,12 +32,14 @@ class RegisterForm(UserCreationForm):
         fields = ['username'] # Только имя пользователя. Почту и пароли Django добавит сам.
 
 class MessageForm(forms.ModelForm):
+    # Говорим Django, что текст необязателен (required=False)
+    content = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Напишите сообщение...'})
+    )
     class Meta:
         model = Message
-        fields = ['content']
-        widgets = {
-            'content': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Напишите сообщение...'}),
-        }
+        fields = ['content', 'image']
 
 class AvatarForm(forms.ModelForm):
     class Meta:
