@@ -9,7 +9,7 @@
 
     <h2 style="color: var(--link-color);">Чат с {{ chat_user.username }}</h2>
 
-    <!-- Окно с сообщениями (адаптивная высота и отступы) -->
+    <!-- Окно с сообщениями -->
     <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
         {% include 'forum/chat_messages.html' %}
     </div>
@@ -18,17 +18,13 @@
     <form method="post" id="chat-form" enctype="multipart/form-data" style="width: 100%; box-sizing: border-box;">
         {% csrf_token %}
 
-        <!-- Эмодзи -->
         <div id="emoji-picker-container" style="position: absolute; bottom: 80px; right: 10px; display: none; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;">
             <emoji-picker></emoji-picker>
         </div>
 
-        <!-- Поле ввода и кнопки -->
         <div style="display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap;">
-            <!-- Кнопка эмодзи -->
             <button type="button" id="emoji-btn" style="padding: 5px; font-size: 20px; background: transparent; border: none; cursor: pointer; flex-shrink: 0;">😀</button>
 
-            <!-- Текст и файл -->
             <div style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 5px;">
                 {{ form.content }}
                 <div style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center;">
@@ -37,7 +33,6 @@
                 </div>
             </div>
 
-            <!-- Кнопка отправить -->
             <button type="submit" style="padding: 8px 12px; flex-shrink: 0;">Отправить</button>
         </div>
     </form>
@@ -48,6 +43,7 @@
         const chatBox = document.getElementById('chat-box');
         const form = document.getElementById('chat-form');
         const textarea = document.querySelector('#chat-form textarea');
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value; // Берем токен безопасности из формы
 
         function scrollToBottom() {
             if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
@@ -90,6 +86,36 @@
             textarea.style.overflowY = "auto";
         }
 
+        // --- УДАЛЕНИЕ СООБЩЕНИЙ ---
+        // Используем делегирование событий, так как сообщения подгружаются динамически
+        chatBox.addEventListener('click', function(e) {
+            if (e.target.classList.contains('delete-msg-btn')) {
+                const msgId = e.target.getAttribute('data-id');
+
+                if (!confirm('Вы уверены, что хотите удалить это сообщение?')) {
+                    return;
+                }
+
+                fetch(`/chat/message/${msgId}/delete/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'ok') {
+                        refreshMessages(); // Мгновенно обновляем чат после удаления
+                    } else {
+                        alert('Ошибка при удалении: ' + data.message);
+                    }
+                })
+                .catch(error => console.error('Ошибка:', error));
+            }
+        });
+
+        // --- ЭМОДЗИ ---
         const emojiBtn = document.getElementById('emoji-btn');
         const pickerContainer = document.getElementById('emoji-picker-container');
         const picker = document.querySelector('emoji-picker');

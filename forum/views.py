@@ -1,6 +1,7 @@
 import datetime
 from django.utils import timezone
 from django.http import HttpResponse
+from django.views import View
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import PasswordChangeView
@@ -271,3 +272,23 @@ class InboxListView(LoginRequiredMixin, TemplateView):
                 }
         context['dialogs'] = dialogs
         return context
+
+
+# --- УДАЛЕНИЕ СООБЩЕНИЯ ИЗ ЧАТА ---
+class DeleteMessageView(LoginRequiredMixin, View):
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            message = Message.objects.get(pk=pk)
+        except Message.DoesNotExist:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено'}, status=404)
+
+        # Проверка прав: удалять может автор ИЛИ суперпользователь (админ)
+        if request.user == message.sender or request.user.is_superuser:
+            # Если к сообщению прикреплена картинка, удаляем и её с диска
+            if message.image:
+                message.image.delete(save=False)
+
+            message.delete()
+            return JsonResponse({'status': 'ok'})
+        else:
+            return JsonResponse({'status': 'error', 'message': 'Нет прав на удаление'}, status=403)

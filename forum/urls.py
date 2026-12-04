@@ -24,4 +24,6 @@ urlpatterns = [
 
     path('api/unread-count/', views.get_unread_count, name='api_unread_count'),
     path('inbox/api/', views.InboxListView.as_view(), name='inbox_api'),
+
+    path('chat/message/<int:pk>/delete/', views.DeleteMessageView.as_view(), name='delete_message'),
 ]
