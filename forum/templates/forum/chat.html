@@ -1,47 +1,47 @@
 {% extends 'forum/base.html' %}
 
 {% block content %}
-    <div style="margin-bottom: 20px;">
+    <div style="margin-bottom: 15px;">
         <a href="{% url 'user_profile' chat_user.username %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none; display: inline-block;">
             &larr; Вернуться в профиль
         </a>
     </div>
 
     <h2 style="color: var(--link-color);">Чат с {{ chat_user.username }}</h2>
-    
-    <!-- Окно с сообщениями (адаптивная высота) -->
-    <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 20px; height: calc(100vh - 350px); min-height: 200px; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+
+    <!-- Окно с сообщениями (адаптивная высота и отступы) -->
+    <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
         {% include 'forum/chat_messages.html' %}
     </div>
 
-    <!-- Форма отправки (ОБЯЗАТЕЛЬНО enctype="multipart/form-data" для картинок) -->
-    <form method="post" id="chat-form" enctype="multipart/form-data">
+    <!-- Форма отправки -->
+    <form method="post" id="chat-form" enctype="multipart/form-data" style="width: 100%; box-sizing: border-box;">
         {% csrf_token %}
 
-        <!-- Контейнер для эмодзи-панели -->
-        <div id="emoji-picker-container" style="position: absolute; bottom: 80px; right: 20px; display: none; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;">
+        <!-- Эмодзи -->
+        <div id="emoji-picker-container" style="position: absolute; bottom: 80px; right: 10px; display: none; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;">
             <emoji-picker></emoji-picker>
         </div>
 
-        <div style="display: flex; gap: 10px; align-items: flex-end;">
-            <!-- Кнопка вызова эмодзи -->
-            <button type="button" id="emoji-btn" style="padding: 8px; font-size: 22px; background: transparent; border: none; cursor: pointer;">😀</button>
+        <!-- Поле ввода и кнопки -->
+        <div style="display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap;">
+            <!-- Кнопка эмодзи -->
+            <button type="button" id="emoji-btn" style="padding: 5px; font-size: 20px; background: transparent; border: none; cursor: pointer; flex-shrink: 0;">😀</button>
 
-            <!-- Поле ввода и выбор файла -->
-            <div style="flex: 1; display: flex; flex-direction: column; gap: 5px;">
+            <!-- Текст и файл -->
+            <div style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 5px;">
                 {{ form.content }}
-                <!-- Поле для прикрепления фото -->
-                <div style="font-size: 13px; color: var(--meta-color); display: flex; align-items: center;">
-                    <span style="margin-right: 5px;">📎 Фото:</span>
+                <div style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center;">
+                    <span style="margin-right: 5px;">📎</span>
                     {{ form.image }}
                 </div>
             </div>
 
-            <button type="submit" style="padding: 10px 20px;">Отправить</button>
+            <!-- Кнопка отправить -->
+            <button type="submit" style="padding: 8px 12px; flex-shrink: 0;">Отправить</button>
         </div>
     </form>
 
-    <!-- Подключаем библиотеку эмодзи -->
     <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
 
     <script>
@@ -49,21 +49,11 @@
         const form = document.getElementById('chat-form');
         const textarea = document.querySelector('#chat-form textarea');
 
-        // 1. Прокрутка страницы вниз при загрузке
         function scrollToBottom() {
-            window.scrollTo(0, document.body.scrollHeight);
             if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
-            // Прокручиваем страницу до формы ввода (с задержкой для телефонов)
-            const formElement = document.getElementById('chat-form');
-            if (formElement) {
-                setTimeout(() => {
-                    formElement.scrollIntoView({ behavior: 'smooth', block: 'end' });
-                }, 150);
-            }
-        }
+            window.scrollTo(0, document.body.scrollHeight);
         }
 
-        // 2. Подгрузка новых сообщений
         function refreshMessages() {
             fetch("{% url 'chat_messages' chat_user.username %}")
                 .then(response => response.text())
@@ -75,7 +65,6 @@
                 });
         }
 
-        // 3. Отправка без перезагрузки
         if (form) {
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
@@ -83,14 +72,13 @@
                 fetch(form.action, { method: 'POST', body: formData })
                 .then(response => {
                     if (response.ok || response.redirected) {
-                        form.reset(); // <--- Очищает и текст, и картинку
+                        form.reset();
                         refreshMessages();
                         scrollToBottom();
                     }
                 });
             });
 
-            // Отправка по Enter
             textarea.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -98,23 +86,17 @@
                 }
             });
 
-            // Ограничиваем высоту поля ввода
-            textarea.style.maxHeight = "100px";
+            textarea.style.maxHeight = "80px";
             textarea.style.overflowY = "auto";
         }
 
-        // 4. Эмодзи-панель
         const emojiBtn = document.getElementById('emoji-btn');
         const pickerContainer = document.getElementById('emoji-picker-container');
         const picker = document.querySelector('emoji-picker');
 
         emojiBtn.addEventListener('click', function(e) {
             e.preventDefault();
-            if (pickerContainer.style.display === 'none') {
-                pickerContainer.style.display = 'block';
-            } else {
-                pickerContainer.style.display = 'none';
-            }
+            pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
         });
 
         if (picker) {
@@ -125,10 +107,9 @@
             });
         }
 
-        // 5. Инициализация
         document.addEventListener('DOMContentLoaded', () => {
             scrollToBottom();
-            setInterval(refreshMessages, 1000); // 1 секунда
+            setInterval(refreshMessages, 1000);
         });
     </script>
 {% endblock %}
