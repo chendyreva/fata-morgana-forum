@@ -36,7 +36,13 @@
             <button type="submit" style="padding: 8px 12px; flex-shrink: 0;">Отправить</button>
         </div>
     </form>
-        // Открытие/закрытие меню с действиями
+
+    <!-- Сначала подключаем библиотеку для эмодзи -->
+    <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
+
+    <!-- Основной скрипт чата -->
+    <script>
+        // --- МЕНЮ ДЕЙСТВИЙ (ТРИ ТОЧКИ) ---
         function toggleMenu(el) {
             // Закрываем все остальные меню
             document.querySelectorAll('.actions-menu').forEach(m => {
@@ -54,13 +60,11 @@
             }
         });
 
-    <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
-
-    <script>
+        // --- ОСНОВНАЯ ЛОГИКА ЧАТА ---
         const chatBox = document.getElementById('chat-box');
         const form = document.getElementById('chat-form');
         const textarea = document.querySelector('#chat-form textarea');
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value; // Берем токен безопасности из формы
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
         function scrollToBottom() {
             if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
@@ -104,7 +108,6 @@
         }
 
         // --- УДАЛЕНИЕ СООБЩЕНИЙ ---
-        // Используем делегирование событий, так как сообщения подгружаются динамически
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('delete-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
@@ -123,7 +126,7 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.status === 'ok') {
-                        refreshMessages(); // Мгновенно обновляем чат после удаления
+                        refreshMessages();
                     } else {
                         alert('Ошибка при удалении: ' + data.message);
                     }
@@ -137,10 +140,12 @@
         const pickerContainer = document.getElementById('emoji-picker-container');
         const picker = document.querySelector('emoji-picker');
 
-        emojiBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
-        });
+        if (emojiBtn) {
+            emojiBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
+            });
+        }
 
         if (picker) {
             picker.addEventListener('emoji-click', event => {
@@ -152,10 +157,11 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             scrollToBottom();
+            // Опрос сервера каждую секунду для новых сообщений
             setInterval(refreshMessages, 1000);
         });
 
-                // Функция для отправки реакции
+        // --- РЕАКЦИИ ---
         function addReaction(msgId, emoji) {
             const formData = new FormData();
             formData.append('emoji', emoji);
@@ -168,7 +174,7 @@
             .then(response => response.json())
             .then(data => {
                 if (data.status === 'ok') {
-                    refreshMessages(); // Обновляем чат, чтобы увидеть новый лайк
+                    refreshMessages();
                 }
             });
         }
