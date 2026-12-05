@@ -304,8 +304,8 @@ class DeleteMessageView(LoginRequiredMixin, View):
         except Message.DoesNotExist:
             return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено'}, status=404)
 
-        # Проверка прав: удалять может автор ИЛИ суперпользователь (админ)
-        if request.user == message.sender or request.user.is_superuser:
+        # РАЗРЕШАЕМ УДАЛЯТЬ: если ты отправитель, получатель или админ
+        if request.user == message.sender or request.user == message.receiver or request.user.is_superuser:
             # Если к сообщению прикреплена картинка, удаляем и её с диска
             if message.image:
                 message.image.delete(save=False)
@@ -314,7 +314,6 @@ class DeleteMessageView(LoginRequiredMixin, View):
             return JsonResponse({'status': 'ok'})
         else:
             return JsonResponse({'status': 'error', 'message': 'Нет прав на удаление'}, status=403)
-
 
 # --- РЕАКЦИИ НА СООБЩЕНИЯ ---
 class ToggleReactionView(LoginRequiredMixin, View):

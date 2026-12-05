@@ -164,7 +164,7 @@
                 document.getElementById('forward-modal').style.display === 'flex' ||
                 isMenuOpen) return;
 
-            // ПРОВЕРЯЕМ: Находится ли пользователь в самом низу?
+            // Проверяем, находится ли пользователь в самом низу
             const isAtBottom = chatBox.scrollHeight - chatBox.scrollTop <= chatBox.clientHeight + 50;
             const previousScrollTop = chatBox.scrollTop; // Запоминаем позицию
 
@@ -331,12 +331,17 @@
             .then(res => res.json()).then(data => { if (data.status === 'ok') refreshMessages(); });
         }
 
+        // --- ЗАКРЕПЛЕНИЕ С ЗАПОМИНАНИЕМ ПОЗИЦИИ ---
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('pin-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
                 fetch(`/chat/message/${msgId}/pin/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } })
                 .then(res => res.json()).then(data => {
-                    if (data.status === 'ok') window.location.reload();
+                    if (data.status === 'ok') {
+                        // Ставим якорь на это сообщение и перезагружаем страницу
+                        window.location.hash = 'msg-bubble-' + msgId;
+                        window.location.reload();
+                    }
                 });
             }
         });
@@ -355,8 +360,15 @@
         if (editEmojiBtn) { editEmojiBtn.addEventListener('click', function(e) { e.preventDefault(); editPickerContainer.style.display = (editPickerContainer.style.display === 'none') ? 'block' : 'none'; }); }
         if (editPicker) { editPicker.addEventListener('emoji-click', event => { editTextarea.value += event.detail.unicode; editTextarea.focus(); editPickerContainer.style.display = 'none'; }); }
 
+        // --- ЗАГРУЗКА СТРАНИЦЫ (ПРОВЕРКА ЯКОРЯ) ---
         document.addEventListener('DOMContentLoaded', () => {
-            scrollToBottom();
+            // Если в ссылке есть #msg-bubble-123, скроллим к нему
+            if (window.location.hash && window.location.hash.includes('msg-bubble-')) {
+                const msgId = window.location.hash.replace('#msg-bubble-', '');
+                setTimeout(() => scrollToMessage(msgId), 300);
+            } else {
+                scrollToBottom();
+            }
             setInterval(refreshMessages, 1000);
         });
     </script>
