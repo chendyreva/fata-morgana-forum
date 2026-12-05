@@ -30,8 +30,16 @@
     </div>
     {% endif %}
 
-    <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
-        {% include 'forum/chat_messages.html' %}
+    <!-- ОБЕРТКА ДЛЯ ЧАТА И КНОПКИ "ВНИЗ" -->
+    <div style="position: relative;">
+        <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
+            {% include 'forum/chat_messages.html' %}
+        </div>
+
+        <!-- КНОПКА ПРОКРУТКИ ВНИЗ -->
+        <button id="scroll-down-btn" style="display: none; position: absolute; bottom: 25px; right: 20px; background-color: var(--link-color); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 20px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 100;" title="Вниз">
+            ⬇️
+        </button>
     </div>
 
     <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ -->
@@ -111,11 +119,29 @@
     <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
     <script>
         const chatBox = document.getElementById('chat-box');
+        const scrollDownBtn = document.getElementById('scroll-down-btn');
         const form = document.getElementById('chat-form');
         const textarea = document.querySelector('#chat-form textarea');
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         let isScrollingToPin = false;
         let isMenuOpen = false;
+
+        // --- КНОПКА "ВНИЗ" ---
+        chatBox.addEventListener('scroll', function() {
+            const isAtBottom = chatBox.scrollHeight - chatBox.scrollTop <= chatBox.clientHeight + 50;
+            if (!isAtBottom) {
+                scrollDownBtn.style.display = 'block';
+            } else {
+                scrollDownBtn.style.display = 'none';
+            }
+        });
+
+        scrollDownBtn.addEventListener('click', function() {
+            isScrollingToPin = true;
+            chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+            setTimeout(() => { isScrollingToPin = false; }, 500);
+            scrollDownBtn.style.display = 'none';
+        });
 
         // --- ПОКАЗ ГАЛОЧКИ "ФОТО СВЕРХУ" ---
         const imageInput = document.querySelector('#chat-form input[type="file"]');
@@ -154,27 +180,25 @@
                     msgElement.style.backgroundColor = originalBg;
                     msgElement.style.transition = '';
                     isScrollingToPin = false;
-                }, 2000);
+                }, 1500);
             }
         }
 
-        // --- ИСПРАВЛЕННАЯ ФУНКЦИЯ ОБНОВЛЕНИЯ (СОХРАНЯЕТ ПРОКРУТКУ) ---
+        // --- ИСПРАВЛЕННАЯ ФУНКЦИЯ ОБНОВЛЕНИЯ ---
         function refreshMessages() {
+            // БЛОКИРУЕМ ОБНОВЛЕНИЕ, если открыто меню, модалка или идет прокрутка к закрепу
             if (document.getElementById('edit-modal').style.display === 'flex' ||
                 document.getElementById('forward-modal').style.display === 'flex' ||
-                isMenuOpen) return;
+                isMenuOpen || isScrollingToPin) return;
 
-            // Проверяем, находится ли пользователь в самом низу
             const isAtBottom = chatBox.scrollHeight - chatBox.scrollTop <= chatBox.clientHeight + 50;
-            const previousScrollTop = chatBox.scrollTop; // Запоминаем позицию
+            const previousScrollTop = chatBox.scrollTop;
 
             fetch("{% url 'chat_messages' chat_user.username %}")
                 .then(response => response.text())
                 .then(html => {
                     if (chatBox.innerHTML.trim() !== html.trim()) {
                         chatBox.innerHTML = html;
-
-                        // Если пользователь был внизу — скроллим вниз. Если читал старые — оставляем на месте!
                         if (isAtBottom && !isScrollingToPin) {
                             chatBox.scrollTop = chatBox.scrollHeight;
                         } else {
@@ -195,7 +219,7 @@
                         cancelReply();
                         if(imageFirstLabel) imageFirstLabel.style.display = 'none';
                         refreshMessages();
-                        scrollToBottom();
+                        chatBox.scrollTop = chatBox.scrollHeight;
                     }
                 });
             });
@@ -302,7 +326,7 @@
 
         function saveEdit() {
             const saveBtn = document.getElementById('save-edit-btn');
-            saveBtn.disabled = true; // Блокируем кнопку от двойного клика
+            saveBtn.disabled = true;
             saveBtn.innerText = 'Сохранение...';
 
             const msgId = document.getElementById('edit-msg-id').value;
@@ -338,7 +362,6 @@
                 fetch(`/chat/message/${msgId}/pin/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } })
                 .then(res => res.json()).then(data => {
                     if (data.status === 'ok') {
-                        // Ставим якорь на это сообщение и перезагружаем страницу
                         window.location.hash = 'msg-bubble-' + msgId;
                         window.location.reload();
                     }
@@ -362,12 +385,11 @@
 
         // --- ЗАГРУЗКА СТРАНИЦЫ (ПРОВЕРКА ЯКОРЯ) ---
         document.addEventListener('DOMContentLoaded', () => {
-            // Если в ссылке есть #msg-bubble-123, скроллим к нему
             if (window.location.hash && window.location.hash.includes('msg-bubble-')) {
                 const msgId = window.location.hash.replace('#msg-bubble-', '');
                 setTimeout(() => scrollToMessage(msgId), 300);
             } else {
-                scrollToBottom();
+                chatBox.scrollTop = chatBox.scrollHeight;
             }
             setInterval(refreshMessages, 1000);
         });
