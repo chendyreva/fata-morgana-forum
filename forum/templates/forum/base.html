@@ -94,7 +94,7 @@
         }
         button:hover { background-color: var(--card-border); border-color: var(--link-color); }
 
-        /* --- АДАПТИВНАЯ ШАПКА И МЕНЮ --- */
+        /* --- БАЗОВАЯ ШАПКА (ДЛЯ ПК) --- */
         .header-container {
             display: flex;
             justify-content: space-between;
@@ -102,6 +102,10 @@
             flex-wrap: wrap;
             gap: 15px;
             margin-bottom: 15px;
+        }
+        .header-container h1 {
+            margin: 0;
+            white-space: nowrap;
         }
         .logo-link {
             color: var(--link-color);
@@ -155,49 +159,64 @@
             flex-shrink: 0;
         }
 
-        /* МОБИЛЬНАЯ ВЕРСИЯ (для экранов уже 600px) */
+        /* --- ЖЕСТКАЯ МОБИЛЬНАЯ ВЕРСИЯ (До 600px) --- */
         @media (max-width: 600px) {
             body { padding: 0 10px; margin: 10px auto; }
 
-            .logo-link { font-size: 1.3em; }
-            .header-container { justify-content: center; text-align: center; }
+            .header-container {
+                flex-direction: column; /* Логотип и кнопки встают друг под другом */
+                justify-content: center;
+                gap: 10px;
+            }
+            .header-container h1 {
+                white-space: normal; /* Разрешаем перенос, если не влезает */
+                text-align: center;
+                width: 100%;
+            }
+            .logo-link {
+                font-size: 6vw !important; /* Размер зависит от ширины экрана! */
+                display: block;
+                text-align: center;
+            }
 
             .nav-container {
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 12px;
+                gap: 10px;
                 padding: 12px;
             }
             .nav-links {
                 width: 100%;
                 justify-content: space-between;
+                font-size: 13px;
             }
             .profile-container {
                 margin-left: 0;
                 width: 100%;
                 justify-content: space-between;
                 border-top: 1px solid var(--card-border);
-                padding-top: 12px;
+                padding-top: 10px;
             }
             .profile-link {
                 border-left: none;
                 padding-left: 0;
             }
+            .avatar-circle { width: 30px; height: 30px; } /* Чуть увеличим аватарку для удобства */
         }
     </style>
 </head>
 <body>
     <!-- ШАПКА -->
     <header class="header-container">
-        <h1 style="margin: 0; white-space: nowrap;">
+        <h1>
             <a href="{% url 'topic_list' %}" class="logo-link">
                 ФАТА МОРГАНА
             </a>
         </h1>
         <div style="display: flex; align-items: center; gap: 10px;">
-            <button class="theme-toggle" id="theme-toggle" title="Сменить тему" style="background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 5px; margin: 0;">🌓</button>
+            <button class="theme-toggle" id="theme-toggle" title="Сменить тему" style="background: transparent; border: none; font-size: 24px; cursor: pointer; padding: 5px; margin: 0;">🌓</button>
             {% if user.is_authenticated %}
-                <button id="notify-btn" style="background: transparent; border: none; cursor: pointer; font-size: 20px; padding: 5px;" title="Уведомления">🔔</button>
+                <button id="notify-btn" style="background: transparent; border: none; cursor: pointer; font-size: 24px; padding: 5px;" title="Уведомления">🔔</button>
             {% endif %}
         </div>
     </header>
@@ -213,7 +232,7 @@
                         {{ unread_count }}
                     </span>
                 </a>
-                <a href="{% url 'topic_create' %}" style="color: var(--link-color); font-weight: bold;">+ Создать тему</a>
+                <a href="{% url 'topic_create' %}" style="color: var(--link-color); font-weight: bold;">+ Создать</a>
             {% endif %}
         </div>
 
@@ -232,7 +251,7 @@
                 </a>
                 <form action="{% url 'logout' %}" method="post" style="margin: 0;">
                     {% csrf_token %}
-                    <button type="submit" style="padding: 4px 8px; font-size: 12px; background: transparent; border: 1px solid var(--card-border);">Выйти</button>
+                    <button type="submit" style="padding: 6px 12px; font-size: 13px; background: transparent; border: 1px solid var(--card-border);">Выйти</button>
                 </form>
             </div>
         {% else %}
