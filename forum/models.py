@@ -58,6 +58,16 @@ class Post(models.Model):
     # НОВОЕ ПОЛЕ:
     image = models.ImageField(upload_to='post_images/', blank=True, null=True, verbose_name='Картинка сообщения')
 
+    # НОВОЕ ПОЛЕ: Ответ на конкретное сообщение
+    reply_to = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='replies',
+        verbose_name='Ответ на'
+    )
+
     class Meta:
         ordering = ['created_at']
         verbose_name = 'Сообщение'
@@ -92,6 +102,16 @@ class Message(models.Model):
     # НОВОЕ ПОЛЕ:
     image = models.ImageField(upload_to='chat_images/', blank=True, null=True, verbose_name='Картинка')
 
+    # НОВОЕ ПОЛЕ: Ответ на конкретное сообщение
+    reply_to = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='replies',
+        verbose_name='Ответ на'
+    )
+
     class Meta:
         ordering = ['created_at']
         verbose_name = 'Личное сообщение'
@@ -113,3 +133,4 @@ class Reaction(models.Model):
 
     def __str__(self):
         return f'{self.emoji} от {self.user.username}'
+

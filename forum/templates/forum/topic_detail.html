@@ -2,15 +2,10 @@
 
 {% block content %}
 
-    <!-- Кнопка Назад и кнопки управления темой в одной строке -->
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-
-        <!-- Кнопка НАЗАД -->
         <a href="{% url 'topic_list' %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none;">
             &larr; Назад ко всем темам
         </a>
-
-        <!-- Кнопки редактирования/удаления темы (только для автора) -->
         {% if user == topic.author %}
         <div>
             <a href="{% url 'topic_edit' topic.pk %}" style="font-size: 14px; padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px;">✎ Редактировать тему</a>
@@ -19,54 +14,86 @@
         {% endif %}
     </div>
 
-    <!-- Заголовок и информация о теме -->
     <h2>{{ topic.title }}</h2>
     <p class="meta">Автор темы: <a href="{% url 'user_profile' topic.author.username %}" style="font-weight: bold; color: var(--link-color);">{{ topic.author.username }}</a> | Создана: {{ topic.created_at|date:"d.m.Y H:i" }}</p>
+
+    {% if topic.image %}
+        <div style="margin-bottom: 20px;">
+            <img src="{{ topic.image.url }}" style="max-width: 100%; max-height: 400px; border-radius: 8px;">
+        </div>
+    {% endif %}
+
     <hr>
 
     <h3>Сообщения:</h3>
 
-    <!-- ЦИКЛ ВЫВОДА СООБЩЕНИЙ -->
     {% for post in topic.posts.all %}
-        <div class="post">
-            <!-- Шапка сообщения (автор и кнопки) -->
-            <div class="meta" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div class="post" style="padding: 15px 0; border-bottom: 1px solid var(--card-border);">
+
+            <!-- ЦИТАТА НА ФОРУМЕ -->
+            {% if post.reply_to %}
+                <div style="background-color: var(--input-bg); border-left: 3px solid var(--link-color); padding: 8px 10px; margin-bottom: 10px; border-radius: 4px; font-size: 0.9em;">
+                    <strong>{{ post.reply_to.author.username }} писал(а):</strong><br>
+                    <span style="color: var(--meta-color);">{{ post.reply_to.content|truncatechars:100 }}</span>
+                </div>
+            {% endif %}
+
+            <div class="meta" style="display: flex; justify-content: space-between; align-items: center;">
                 <div>
                    Автор: <a href="{% url 'user_profile' post.author.username %}" style="font-weight: bold; color: var(--link-color);">{{ post.author.username }}</a> | {{ post.created_at|date:"d.m.Y H:i" }}
                 </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <!-- Кнопка Ответить -->
+                    <span onclick="setForumReply({{ post.pk }}, '{{ post.author.username }}')" style="font-size: 14px; cursor: pointer; color: var(--link-color);" title="Ответить на это сообщение">↩️ Ответить</span>
 
-                <!-- Кнопки редактирования/удаления сообщения (только для автора) -->
-                {% if user == post.author %}
-                <div>
-                    <a href="{% url 'post_edit' post.pk %}" style="font-size: 0.9em; margin-right: 10px; color: #a855f7;">✎ Редактировать</a>
-                    <a href="{% url 'post_delete' post.pk %}" style="font-size: 0.9em; color: #ef4444;">✖ Удалить</a>
+                    {% if user == post.author %}
+                        <a href="{% url 'post_edit' post.pk %}" style="font-size: 0.9em; color: #a855f7;">✎ Ред.</a>
+                        <a href="{% url 'post_delete' post.pk %}" style="font-size: 0.9em; color: #ef4444;">✖ Удал.</a>
+                    {% endif %}
                 </div>
-                {% endif %}
             </div>
 
-            <!-- САМ ТЕКСТ СООБЩЕНИЯ -->
             <div style="margin-top: 10px; margin-bottom: 10px;">
                 {{ post.content|linebreaks }}
             </div>
+
+            <!-- Картинка поста -->
+            {% if post.image %}
+                <div style="margin-top: 10px;">
+                    <a href="{{ post.image.url }}" target="_blank">
+                        <img src="{{ post.image.url }}" style="max-width: 100%; max-height: 300px; border-radius: 8px;">
+                    </a>
+                </div>
+            {% endif %}
         </div>
-        <hr>
     {% empty %}
         <p>Пока нет сообщений. Будьте первым!</p>
     {% endfor %}
-    <!-- КОНЕЦ ЦИКЛА -->
 
-    <!-- НОЧНОЙ РЕЖИМ ИЛИ ФОРМА ОТВЕТА -->
     {% if is_night_time %}
         <div style="background-color: rgba(127, 29, 29, 0.8); border: 1px solid #991b1b; color: white; padding: 15px; border-radius: 8px; margin-top: 20px; text-align: center;">
             🌙 <strong>Ночной режим!</strong> С 23:00 до 08:00 ответы в темах приостановлены. Если очень нужно — напишите автору в <a href="{% url 'chat' topic.author.username %}" style="color: #fca5a5; text-decoration: underline;">личные сообщения</a>.
         </div>
     {% else %}
-        <!-- БЛОК С ФОРМОЙ ОТВЕТА -->
-        <h3>Оставить сообщение:</h3>
-        <form method="post" id="reply-form">
+        <h3 style="margin-top: 30px;">Оставить сообщение:</h3>
+
+        <form method="post" id="reply-form" enctype="multipart/form-data">
             {% csrf_token %}
+
+            <!-- ПРЕВЬЮ ОТВЕТА -->
+            <div id="reply-preview" style="display: none; background-color: var(--input-bg); border: 1px solid var(--input-border); border-radius: 6px; padding: 8px; margin-bottom: 8px; font-size: 13px; color: var(--meta-color);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Ответ на: <strong id="reply-username" style="color: var(--link-color);"></strong></span>
+                    <span onclick="cancelForumReply()" style="cursor: pointer; color: #ef4444; font-weight: bold;">✖ Отмена</span>
+                </div>
+                <input type="hidden" name="reply_to_id" id="reply_to_id" value="">
+            </div>
+
             <div style="margin-bottom: 10px;">
                 {{ form.content }}
+            </div>
+            <div style="font-size: 14px; color: var(--meta-color); margin-bottom: 10px;">
+                📎 Прикрепить фото: {{ form.image }}
             </div>
             <button type="submit" style="padding: 8px 20px; cursor: pointer; font-size: 16px;">
                 Отправить (Shift+Enter)
@@ -74,21 +101,30 @@
         </form>
     {% endif %}
 
-    <!-- ЭТИ ДВЕ ВЕЩИ ВСЕГДА ВНИЗУ -->
     <p style="margin-top: 20px;"><a href="{% url 'topic_list' %}">&larr; Вернуться ко всем темам</a></p>
 
-    <!-- СКРИПТ ДЛЯ ОТПРАВКИ ПО SHIFT+ENTER -->
     <script>
+        function setForumReply(id, username) {
+            document.getElementById('reply_to_id').value = id;
+            document.getElementById('reply-username').innerText = username;
+            document.getElementById('reply-preview').style.display = 'block';
+            document.querySelector('#reply-form textarea').focus();
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+        function cancelForumReply() {
+            document.getElementById('reply_to_id').value = '';
+            document.getElementById('reply-preview').style.display = 'none';
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             const textarea = document.querySelector('#reply-form textarea');
             const form = document.getElementById('reply-form');
 
             if (textarea && form) {
                 textarea.addEventListener('keydown', function(e) {
-                    // Если нажат Enter и зажат Shift
                     if (e.key === 'Enter' && e.shiftKey) {
-                        e.preventDefault(); // Отменяем перенос строки
-                        form.submit();      // Отправляем форму
+                        e.preventDefault();
+                        form.submit();
                     }
                 });
             }

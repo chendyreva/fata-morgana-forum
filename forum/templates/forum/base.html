@@ -104,15 +104,16 @@
             color: var(--text-color);
             border: 1px solid var(--card-border);
             border-radius: 6px;
-            padding: 8px 15px;
+            padding: 6px 12px;
             cursor: pointer;
             transition: all 0.2s;
-            font-size: 16px;
+            font-size: 14px;
         }
         button:hover { background-color: var(--card-border); border-color: var(--link-color); }
     </style>
 </head>
 <body>
+    <!-- ШАПКА: Только Логотип и Иконки (Тема/Уведомления) -->
     <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
         <h1 style="margin: 0; white-space: nowrap;">
             <a href="{% url 'topic_list' %}" style="color: var(--link-color); text-shadow: 0 0 12px rgba(168, 85, 247, 0.7); text-decoration: none; font-weight: 900; font-size: 1.6em;">
@@ -120,32 +121,52 @@
             </a>
         </h1>
 
-        <div class="user-controls" style="display: flex; align-items: center; gap: 15px;">
-            <button class="theme-toggle" id="theme-toggle" title="Сменить тему" style="margin: 0; padding: 5px; background: transparent; border: none; font-size: 20px; cursor: pointer;">🌓</button>
-
+        <!-- Правая часть: Тема и Уведомления -->
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <button class="theme-toggle" id="theme-toggle" title="Сменить тему" style="background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 5px; margin: 0;">🌓</button>
             {% if user.is_authenticated %}
-                <button id="notify-btn" style="background: transparent; border: none; cursor: pointer; font-size: 20px; padding: 0;" title="Включить уведомления">🔔</button>
-
-                <a href="{% url 'inbox' %}" style="font-size: 14px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center;">
-                    💬 Сообщения
-                    <span id="unread-badge" style="background-color: #ef4444; color: white; font-size: 11px; font-weight: bold; border-radius: 10px; padding: 2px 6px; margin-left: 6px; box-shadow: 0 0 5px rgba(239, 68, 68, 0.5); {% if unread_count == 0 %}display: none;{% endif %}">
-                        {{ unread_count }}
-                    </span>
-                </a>
+                <button id="notify-btn" style="background: transparent; border: none; cursor: pointer; font-size: 20px; padding: 5px;" title="Включить уведомления">🔔</button>
             {% endif %}
         </div>
     </header>
 
-    <nav style="background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 15px; margin-bottom: 20px; display: flex; gap: 20px; font-size: 14px; align-items: center; flex-wrap: wrap;">
+    <!-- ПАНЕЛЬ НАВИГАЦИИ: Ссылки и Профиль пользователя -->
+    <nav style="background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 15px; margin-bottom: 20px; display: flex; gap: 15px; font-size: 14px; align-items: center; flex-wrap: wrap;">
+
+        <!-- Основные ссылки -->
         <a href="{% url 'topic_list' %}" style="color: var(--text-color); font-weight: bold; text-decoration: none;">🏠 Все темы</a>
 
         {% if user.is_authenticated %}
-            <a href="{% url 'inbox' %}" style="color: var(--text-color); text-decoration: none;">💬 Мои сообщения</a>
-            <a href="{% url 'user_profile' user.username %}" style="color: var(--text-color); text-decoration: none;">👤 Мой профиль</a>
-            <a href="{% url 'topic_create' %}" style="color: var(--link-color); font-weight: bold; margin-left: auto;">+ Создать тему</a>
+            <a href="{% url 'inbox' %}" style="color: var(--text-color); text-decoration: none; display: flex; align-items: center;">
+                💬 Мои сообщения
+                <span id="unread-badge" style="background-color: #ef4444; color: white; font-size: 11px; font-weight: bold; border-radius: 10px; padding: 2px 6px; margin-left: 6px; {% if unread_count == 0 %}display: none;{% endif %}">
+                    {{ unread_count }}
+                </span>
+            </a>
+            <a href="{% url 'topic_create' %}" style="color: var(--link-color); font-weight: bold;">+ Создать тему</a>
+
+            <!-- Профиль и Выход (прижаты вправо) -->
+            <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+                <a href="{% url 'user_profile' user.username %}" style="display: flex; align-items: center; gap: 8px; text-decoration: none; border-left: 1px solid var(--card-border); padding-left: 15px;">
+                    <span style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background-color: var(--card-border); display: flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0;">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            👤
+                        {% endif %}
+                    </span>
+                    <span style="color: var(--link-color); font-weight: bold;">{{ user.username }}</span>
+                </a>
+                <form action="{% url 'logout' %}" method="post" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" style="padding: 4px 8px; font-size: 12px; background: transparent; border: 1px solid var(--card-border);">Выйти</button>
+                </form>
+            </div>
         {% else %}
-            <a href="{% url 'login' %}" style="color: var(--text-color); margin-left: auto;">Войти</a>
-            <a href="{% url 'register' %}" style="color: var(--link-color); font-weight: bold;">Регистрация</a>
+            <div style="margin-left: auto; display: flex; gap: 10px;">
+                <a href="{% url 'login' %}" style="color: var(--text-color); text-decoration: none;">Войти</a>
+                <a href="{% url 'register' %}" style="color: var(--link-color); font-weight: bold;">Регистрация</a>
+            </div>
         {% endif %}
     </nav>
 

@@ -53,6 +53,11 @@ class TopicDetailView(LoginRequiredMixin, FormMixin, DetailView):
             return self.form_invalid(form)
 
     def form_valid(self, form):
+        # Сохраняем ID поста, на который отвечаем
+        reply_to_id = self.request.POST.get('reply_to_id')
+        if reply_to_id:
+            form.instance.reply_to_id = reply_to_id
+
         form.instance.topic = self.object
         form.instance.author = self.request.user
         form.save()
@@ -176,6 +181,11 @@ class ChatView(LoginRequiredMixin, FormMixin, DetailView):
             return self.form_invalid(form)
 
     def form_valid(self, form):
+        # Сохраняем ID сообщения, на которое отвечаем
+        reply_to_id = self.request.POST.get('reply_to_id')
+        if reply_to_id:
+            form.instance.reply_to_id = reply_to_id
+
         form.instance.sender = self.request.user
         form.instance.receiver = self.object
         form.save()

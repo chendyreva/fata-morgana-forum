@@ -9,14 +9,21 @@
 
     <h2 style="color: var(--link-color);">Чат с {{ chat_user.username }}</h2>
 
-    <!-- Окно с сообщениями -->
     <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
         {% include 'forum/chat_messages.html' %}
     </div>
 
-    <!-- Форма отправки -->
     <form method="post" id="chat-form" enctype="multipart/form-data" style="width: 100%; box-sizing: border-box;">
         {% csrf_token %}
+
+        <!-- БЛОК ПРЕВЬЮ ОТВЕТА (Скрыт по умолчанию) -->
+        <div id="reply-preview" style="display: none; background-color: var(--input-bg); border: 1px solid var(--input-border); border-radius: 6px; padding: 8px; margin-bottom: 8px; font-size: 13px; color: var(--meta-color);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Ответ на: <strong id="reply-username" style="color: var(--link-color);"></strong></span>
+                <span onclick="cancelReply()" style="cursor: pointer; color: #ef4444; font-weight: bold;">✖ Отмена</span>
+            </div>
+            <input type="hidden" name="reply_to_id" id="reply_to_id" value="">
+        </div>
 
         <div id="emoji-picker-container" style="position: absolute; bottom: 80px; right: 10px; display: none; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;">
             <emoji-picker></emoji-picker>
@@ -37,30 +44,9 @@
         </div>
     </form>
 
-    <!-- Сначала подключаем библиотеку для эмодзи -->
     <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
 
-    <!-- Основной скрипт чата -->
     <script>
-        // --- МЕНЮ ДЕЙСТВИЙ (ТРИ ТОЧКИ) ---
-        function toggleMenu(el) {
-            // Закрываем все остальные меню
-            document.querySelectorAll('.actions-menu').forEach(m => {
-                if (m !== el.nextElementSibling) m.style.display = 'none';
-            });
-            // Переключаем текущее
-            const menu = el.nextElementSibling;
-            menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
-        }
-
-        // Закрываем меню при клике в любом другом месте
-        document.addEventListener('click', function(e) {
-            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn')) {
-                document.querySelectorAll('.actions-menu').forEach(m => m.style.display = 'none');
-            }
-        });
-
-        // --- ОСНОВНАЯ ЛОГИКА ЧАТА ---
         const chatBox = document.getElementById('chat-box');
         const form = document.getElementById('chat-form');
         const textarea = document.querySelector('#chat-form textarea');
@@ -90,6 +76,7 @@
                 .then(response => {
                     if (response.ok || response.redirected) {
                         form.reset();
+                        cancelReply(); // Очищаем превью ответа после отправки
                         refreshMessages();
                         scrollToBottom();
                     }
@@ -102,50 +89,74 @@
                     form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
                 }
             });
-
             textarea.style.maxHeight = "80px";
             textarea.style.overflowY = "auto";
         }
 
-        // --- УДАЛЕНИЕ СООБЩЕНИЙ ---
-        chatBox.addEventListener('click', function(e) {
-            if (e.target.classList.contains('delete-msg-btn')) {
-                const msgId = e.target.getAttribute('data-id');
+        // ОТВЕТЫ НА СООБЩЕНИЯ
+        function setReply(id, username) {
+            document.getElementById('reply_to_id').value = id;
+            document.getElementById('reply-username').innerText = username;
+            document.getElementById('reply-preview').style.display = 'block';
+            textarea.focus();
+        }
+        function cancelReply() {
+            document.getElementById('reply_to_id').value = '';
+            document.getElementById('reply-preview').style.display = 'none';
+        }
 
-                if (!confirm('Вы уверены, что хотите удалить это сообщение?')) {
-                    return;
-                }
-
-                fetch(`/chat/message/${msgId}/delete/`, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrfToken,
-                        'Content-Type': 'application/json'
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'ok') {
-                        refreshMessages();
-                    } else {
-                        alert('Ошибка при удалении: ' + data.message);
-                    }
-                })
-                .catch(error => console.error('Ошибка:', error));
+        // Меню действий
+        function toggleMenu(el) {
+            document.querySelectorAll('.actions-menu').forEach(m => {
+                if (m !== el.nextElementSibling) m.style.display = 'none';
+            });
+            const menu = el.nextElementSibling;
+            menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
+        }
+        document.addEventListener('click', function(e) {
+            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn')) {
+                document.querySelectorAll('.actions-menu').forEach(m => m.style.display = 'none');
             }
         });
 
-        // --- ЭМОДЗИ ---
+        // Удаление сообщений
+        chatBox.addEventListener('click', function(e) {
+            if (e.target.classList.contains('delete-msg-btn')) {
+                const msgId = e.target.getAttribute('data-id');
+                if (!confirm('Вы уверены, что хотите удалить это сообщение?')) return;
+
+                fetch(`/chat/message/${msgId}/delete/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'ok') refreshMessages();
+                    else alert('Ошибка: ' + data.message);
+                });
+            }
+        });
+
+        // Реакции
+        function addReaction(msgId, emoji) {
+            const formData = new FormData();
+            formData.append('emoji', emoji);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            fetch(`/chat/message/${msgId}/react/`, { method: 'POST', body: formData })
+            .then(response => response.json())
+            .then(data => { if (data.status === 'ok') refreshMessages(); });
+        }
+
+        // Эмодзи
         const emojiBtn = document.getElementById('emoji-btn');
         const pickerContainer = document.getElementById('emoji-picker-container');
         const picker = document.querySelector('emoji-picker');
 
-        if (emojiBtn) {
-            emojiBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
-            });
-        }
+        emojiBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
+        });
 
         if (picker) {
             picker.addEventListener('emoji-click', event => {
@@ -157,26 +168,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             scrollToBottom();
-            // Опрос сервера каждую секунду для новых сообщений
             setInterval(refreshMessages, 1000);
         });
-
-        // --- РЕАКЦИИ ---
-        function addReaction(msgId, emoji) {
-            const formData = new FormData();
-            formData.append('emoji', emoji);
-            formData.append('csrfmiddlewaretoken', csrfToken);
-
-            fetch(`/chat/message/${msgId}/react/`, {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.status === 'ok') {
-                    refreshMessages();
-                }
-            });
-        }
     </script>
 {% endblock %}
