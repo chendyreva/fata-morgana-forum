@@ -1,6 +1,6 @@
 {% for msg in chat_messages %}
-    <!-- Скрытый текст для копирования и редактирования -->
-    <span id="msg-text-{{ msg.pk }}" style="display: none;" data-content="{{ msg.content }}"></span>
+    <!-- Безопасный скрытый текст для копирования и редактирования -->
+    <div id="msg-text-{{ msg.pk }}" style="display: none;">{{ msg.content }}</div>
 
     {% if msg.sender == user %}
         <!-- ИСХОДЯЩЕЕ (справа) -->
@@ -19,7 +19,6 @@
                 </div>
             {% endif %}
 
-            <!-- НИЖНЯЯ ПАНЕЛЬ -->
             <div style="font-size: 0.75em; color: #ddd; text-align: right; margin-top: 5px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;">
 
                 <div class="message-reactions" style="display: flex; gap: 4px; margin-right: auto;">
@@ -39,10 +38,11 @@
                 <div class="msg-actions" style="position: relative;">
                     <span class="actions-btn" onclick="toggleMenu(this)" style="cursor: pointer; font-size: 20px; line-height: 1; padding: 0 5px;" title="Действия">⋮</span>
                     <div class="actions-menu" style="display: none; position: absolute; bottom: 100%; right: 0; background: #333; border: 1px solid #555; border-radius: 5px; padding: 5px; z-index: 10; white-space: nowrap; text-align: left;">
-                        <!-- НОВАЯ КНОПКА ЗАКРЕПЛЕНИЯ -->
                         <span class="pin-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #818cf8; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📌 {% if msg.is_pinned %}Открепить{% else %}Закрепить{% endif %}</span>
 
-                        <span class="copy-msg-btn" data-content="{{ msg.content }}" style="cursor: pointer; color: #60a5fa; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📋 Копировать</span>
+                        <!-- ИЗМЕНЕНО: Теперь передаем data-id, а не текст -->
+                        <span class="copy-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #60a5fa; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📋 Копировать</span>
+
                         <span class="forward-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #34d399; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📩 Переслать</span>
                         <span class="edit-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #fbbf24; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">✏️ Редактировать</span>
                         <span class="delete-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #ef4444; font-size: 14px; padding: 4px 8px; display: block;">🗑️ Удалить</span>
@@ -90,10 +90,11 @@
                     <div class="msg-actions" style="position: relative;">
                         <span class="actions-btn" onclick="toggleMenu(this)" style="cursor: pointer; font-size: 20px; line-height: 1; padding: 0 5px;" title="Действия">⋮</span>
                         <div class="actions-menu" style="display: none; position: absolute; bottom: 100%; right: 0; background: #333; border: 1px solid #555; border-radius: 5px; padding: 5px; z-index: 10; white-space: nowrap; text-align: left;">
-                            <!-- КНОПКА ЗАКРЕПЛЕНИЯ (доступна всем для закрепления важных сообщений) -->
                             <span class="pin-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #818cf8; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📌 {% if msg.is_pinned %}Открепить{% else %}Закрепить{% endif %}</span>
 
-                            <span class="copy-msg-btn" data-content="{{ msg.content }}" style="cursor: pointer; color: #60a5fa; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📋 Копировать</span>
+                            <!-- ИЗМЕНЕНО: Теперь передаем data-id -->
+                            <span class="copy-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #60a5fa; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📋 Копировать</span>
+
                             <span class="forward-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #34d399; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📩 Переслать</span>
 
                             {% if user.is_superuser %}

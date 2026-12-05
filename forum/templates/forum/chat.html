@@ -12,7 +12,6 @@
     <!-- БЛОК ЗАКРЕПЛЕННЫХ СООБЩЕНИЙ (Как в Телеграме) -->
     {% if pinned_messages %}
     <div style="margin-bottom: 10px;">
-        <!-- Шапка (видна всегда, если есть закрепы) -->
         <div onclick="togglePinnedList()" style="background: rgba(168, 85, 247, 0.15); border: 1px solid var(--link-color); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background 0.2s;">
             <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px;">
                 <strong style="color: var(--link-color);">📌 Закрепленные:</strong>
@@ -21,7 +20,6 @@
             <span id="pin-toggle-icon" style="color: var(--link-color); font-weight: bold;">▼</span>
         </div>
 
-        <!-- Выпадающий список всех закрепов -->
         <div id="pinned-list" style="display: none; background: var(--card-bg); border: 1px solid var(--card-border); border-top: none; border-radius: 0 0 8px 8px; max-height: 200px; overflow-y: auto;">
             {% for pin in pinned_messages %}
             <div onclick="scrollToMessage({{ pin.pk }})" style="padding: 10px 15px; border-bottom: 1px solid var(--card-border); cursor: pointer; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--input-bg)'" onmouseout="this.style.backgroundColor='transparent'">
@@ -33,7 +31,6 @@
     </div>
     {% endif %}
 
-    <!-- Окно с сообщениями -->
     <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
         {% include 'forum/chat_messages.html' %}
     </div>
@@ -119,25 +116,16 @@
         function togglePinnedList() {
             const list = document.getElementById('pinned-list');
             const icon = document.getElementById('pin-toggle-icon');
-            if (list.style.display === 'none') {
-                list.style.display = 'block';
-                icon.innerText = '▲';
-            } else {
-                list.style.display = 'none';
-                icon.innerText = '▼';
-            }
+            if (list.style.display === 'none') { list.style.display = 'block'; icon.innerText = '▲'; }
+            else { list.style.display = 'none'; icon.innerText = '▼'; }
         }
 
         function scrollToMessage(msgId) {
-            // Скрываем список закрепов, чтобы он не мешал
             document.getElementById('pinned-list').style.display = 'none';
             document.getElementById('pin-toggle-icon').innerText = '▼';
-
             const msgElement = document.getElementById('msg-text-' + msgId);
             if (msgElement) {
                 msgElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-                // Подсветка сообщения
                 const bubble = msgElement.nextElementSibling;
                 if(bubble) {
                     const originalBg = bubble.style.backgroundColor;
@@ -210,9 +198,12 @@
             }
         });
 
+        // КОПИРОВАНИЕ (Теперь берет текст из безопасного блока)
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('copy-msg-btn')) {
-                const textToCopy = e.target.getAttribute('data-content');
+                const msgId = e.target.getAttribute('data-id');
+                const textToCopy = document.getElementById('msg-text-' + msgId).textContent;
+
                 navigator.clipboard.writeText(textToCopy).then(() => {
                     const originalText = e.target.innerText;
                     e.target.innerText = '✅ Скопировано!';
@@ -260,10 +251,11 @@
             }
         });
 
+        // РЕДАКТИРОВАНИЕ (Теперь берет текст из безопасного блока)
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('edit-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
-                const originalText = document.getElementById('msg-text-' + msgId).getAttribute('data-content');
+                const originalText = document.getElementById('msg-text-' + msgId).textContent;
                 document.getElementById('edit-msg-id').value = msgId;
                 document.getElementById('edit-textarea').value = originalText;
                 document.getElementById('edit-image').value = '';
