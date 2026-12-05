@@ -54,7 +54,7 @@
             </div>
             <input type="hidden" id="edit-msg-id">
             <div style="display: flex; gap: 10px;">
-                <button onclick="saveEdit()" style="flex: 1; padding: 10px; background-color: var(--link-color); color: white; border: none;">Сохранить</button>
+                <button id="save-edit-btn" onclick="saveEdit()" style="flex: 1; padding: 10px; background-color: var(--link-color); color: white; border: none;">Сохранить</button>
                 <button onclick="closeEditModal()" style="flex: 1; padding: 10px; background: transparent; border: 1px solid var(--card-border);">Отмена</button>
             </div>
         </div>
@@ -99,7 +99,6 @@
                     <div style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center;">
                         <span style="margin-right: 5px;">📎</span> {{ form.image }}
                     </div>
-                    <!-- Эта галочка скрыта по умолчанию и появится только при выборе фото -->
                     <label id="image-first-label" style="display: none; font-size: 12px; color: var(--meta-color); align-items: center; gap: 3px; cursor: pointer;">
                         <input type="checkbox" name="image_first" id="image_first"> Фото сверху
                     </label>
@@ -116,7 +115,7 @@
         const textarea = document.querySelector('#chat-form textarea');
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         let isScrollingToPin = false;
-        let isMenuOpen = false; // Флаг, чтобы чат не обновлялся, пока открыто меню
+        let isMenuOpen = false;
 
         // --- ПОКАЗ ГАЛОЧКИ "ФОТО СВЕРХУ" ---
         const imageInput = document.querySelector('#chat-form input[type="file"]');
@@ -124,10 +123,10 @@
         if (imageInput && imageFirstLabel) {
             imageInput.addEventListener('change', function() {
                 if (this.files.length > 0) {
-                    imageFirstLabel.style.display = 'flex'; // Показываем
+                    imageFirstLabel.style.display = 'flex';
                 } else {
-                    imageFirstLabel.style.display = 'none'; // Прячем
-                    document.getElementById('image_first').checked = false; // Снимаем галочку
+                    imageFirstLabel.style.display = 'none';
+                    document.getElementById('image_first').checked = false;
                 }
             });
         }
@@ -159,24 +158,28 @@
             }
         }
 
-        // --- ОСТАЛЬНАЯ ЛОГИКА ---
-        function scrollToBottom() {
-            if (isScrollingToPin) return;
-            if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
-            window.scrollTo(0, document.body.scrollHeight);
-        }
-
+        // --- ИСПРАВЛЕННАЯ ФУНКЦИЯ ОБНОВЛЕНИЯ (СОХРАНЯЕТ ПРОКРУТКУ) ---
         function refreshMessages() {
             if (document.getElementById('edit-modal').style.display === 'flex' ||
                 document.getElementById('forward-modal').style.display === 'flex' ||
-                isMenuOpen) return; // Если открыто меню, не обновляем
+                isMenuOpen) return;
+
+            // ПРОВЕРЯЕМ: Находится ли пользователь в самом низу?
+            const isAtBottom = chatBox.scrollHeight - chatBox.scrollTop <= chatBox.clientHeight + 50;
+            const previousScrollTop = chatBox.scrollTop; // Запоминаем позицию
 
             fetch("{% url 'chat_messages' chat_user.username %}")
                 .then(response => response.text())
                 .then(html => {
                     if (chatBox.innerHTML.trim() !== html.trim()) {
                         chatBox.innerHTML = html;
-                        if (!isScrollingToPin) chatBox.scrollTop = chatBox.scrollHeight;
+
+                        // Если пользователь был внизу — скроллим вниз. Если читал старые — оставляем на месте!
+                        if (isAtBottom && !isScrollingToPin) {
+                            chatBox.scrollTop = chatBox.scrollHeight;
+                        } else {
+                            chatBox.scrollTop = previousScrollTop;
+                        }
                     }
                 });
         }
@@ -190,7 +193,7 @@
                     if (response.ok || response.redirected) {
                         form.reset();
                         cancelReply();
-                        if(imageFirstLabel) imageFirstLabel.style.display = 'none'; // Прячем галочку после отправки
+                        if(imageFirstLabel) imageFirstLabel.style.display = 'none';
                         refreshMessages();
                         scrollToBottom();
                     }
@@ -219,14 +222,13 @@
             const menu = el.nextElementSibling;
             if (menu.style.display === 'none') {
                 menu.style.display = 'block';
-                isMenuOpen = true; // Меню открыто
+                isMenuOpen = true;
             } else {
                 menu.style.display = 'none';
-                isMenuOpen = false; // Меню закрыто
+                isMenuOpen = false;
             }
         }
 
-        // Закрываем меню и возвращаем обновление только если кликнули ВНЕ меню
         document.addEventListener('click', function(e) {
             if (!e.target.closest('.msg-actions')) {
                 document.querySelectorAll('.actions-menu').forEach(m => m.style.display = 'none');
@@ -299,6 +301,10 @@
         }
 
         function saveEdit() {
+            const saveBtn = document.getElementById('save-edit-btn');
+            saveBtn.disabled = true; // Блокируем кнопку от двойного клика
+            saveBtn.innerText = 'Сохранение...';
+
             const msgId = document.getElementById('edit-msg-id').value;
             const newContent = document.getElementById('edit-textarea').value;
             const imageFile = document.getElementById('edit-image').files[0];
@@ -312,6 +318,8 @@
 
             fetch(`/chat/message/${msgId}/edit/`, { method: 'POST', body: formData })
             .then(res => res.json()).then(data => {
+                saveBtn.disabled = false;
+                saveBtn.innerText = 'Сохранить';
                 if (data.status === 'ok') closeEditModal(); else alert('Ошибка: ' + data.message);
             });
         }
@@ -333,24 +341,12 @@
             }
         });
 
-        // --- ИСПРАВЛЕНИЕ ЭМОДЗИ ---
+        // ЭМОДЗИ
         const emojiBtn = document.getElementById('emoji-btn');
         const pickerContainer = document.getElementById('emoji-picker-container');
-        // Берем именно ту панель, которая в контейнере, а не в модалке!
         const picker = document.querySelector('#emoji-picker-container #main-picker');
-
-        emojiBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
-        });
-
-        if (picker) {
-            picker.addEventListener('emoji-click', event => {
-                textarea.value += event.detail.unicode;
-                textarea.focus();
-                pickerContainer.style.display = 'none';
-            });
-        }
+        emojiBtn.addEventListener('click', function(e) { e.preventDefault(); pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none'; });
+        if (picker) { picker.addEventListener('emoji-click', event => { textarea.value += event.detail.unicode; textarea.focus(); pickerContainer.style.display = 'none'; }); }
 
         const editEmojiBtn = document.getElementById('edit-emoji-btn');
         const editPickerContainer = document.getElementById('edit-emoji-picker-container');

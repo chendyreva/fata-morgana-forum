@@ -361,24 +361,24 @@ class EditMessageView(LoginRequiredMixin, View):
             return JsonResponse({'status': 'error', 'message': 'Нет прав на редактирование'}, status=403)
 
         new_content = request.POST.get('content', '').strip()
-        new_image = request.FILES.get('image')  # <--- Получаем картинку, если она есть
+        new_image = request.FILES.get('image')
 
-        # Если текста нет, и нет ни старой, ни новой картинки — запрещаем
         if not new_content and not message.image and not new_image:
             return JsonResponse({'status': 'error', 'message': 'Сообщение не может быть пустым'}, status=400)
 
         message.content = new_content
         message.image_first = request.POST.get('image_first') == 'on'
 
-        # Если загрузили новую картинку — заменяем старую
+        # Если загружена новая картинка
         if new_image:
             if message.image:
-                message.image.delete(save=False)  # Удаляем старый файл с диска
+                # Сначала удаляем старый файл с диска
+                message.image.delete(save=False)
+            # Привязываем новую
             message.image = new_image
 
         message.save()
         return JsonResponse({'status': 'ok'})
-
 
 # --- ПЕРЕСЫЛКА СООБЩЕНИЯ ---
 class ForwardMessageView(LoginRequiredMixin, View):
