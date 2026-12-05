@@ -190,16 +190,17 @@ class ChatView(LoginRequiredMixin, FormMixin, DetailView):
             return self.form_invalid(form)
 
     def form_valid(self, form):
-        # Сохраняем ID сообщения, на которое отвечаем
         reply_to_id = self.request.POST.get('reply_to_id')
         if reply_to_id:
             form.instance.reply_to_id = reply_to_id
+
+        # Сохраняем, где должно быть фото
+        form.instance.image_first = self.request.POST.get('image_first') == 'on'
 
         form.instance.sender = self.request.user
         form.instance.receiver = self.object
         form.save()
         return super().form_valid(form)
-
 
 class ChatMessagesView(LoginRequiredMixin, DetailView):
     model = User
@@ -367,6 +368,7 @@ class EditMessageView(LoginRequiredMixin, View):
             return JsonResponse({'status': 'error', 'message': 'Сообщение не может быть пустым'}, status=400)
 
         message.content = new_content
+        message.image_first = request.POST.get('image_first') == 'on'
 
         # Если загрузили новую картинку — заменяем старую
         if new_image:

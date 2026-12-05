@@ -1,38 +1,14 @@
 {% extends 'forum/base.html' %}
 
 {% block content %}
-    <style>
-        /* Стили для управления порядком картинки и текста */
-        .bubble-body {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        /* По умолчанию: текст сверху, картинка снизу (или как в HTML) */
-        .bubble-body .msg-image { order: 1; }
-        .bubble-body .msg-text { order: 2; }
-
-        /* Класс, который переворачивает порядок (Картинка сверху) */
-        .image-top .bubble-body .msg-image { order: 0; }
-        .image-top .bubble-body .msg-text { order: 1; }
-    </style>
-
     <div style="margin-bottom: 15px;">
         <a href="{% url 'user_profile' chat_user.username %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none; display: inline-block;">
             &larr; Вернуться в профиль
         </a>
     </div>
 
-    <!-- ШАПКА ЧАТА С КНОПКОЙ ПЕРЕКЛЮЧЕНИЯ -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-        <h2 style="color: var(--link-color); margin: 0;">Чат с {{ chat_user.username }}</h2>
+    <h2 style="color: var(--link-color); margin-bottom: 15px;">Чат с {{ chat_user.username }}</h2>
 
-        <button id="toggle-media-btn" style="font-size: 12px; padding: 5px 10px; display: flex; align-items: center; gap: 5px;">
-            <span id="toggle-icon">⬇️</span> <span id="toggle-text">Текст сверху</span>
-        </button>
-    </div>
-
-    <!-- БЛОК ЗАКРЕПЛЕННЫХ СООБЩЕНИЙ -->
     {% if pinned_messages %}
     <div style="margin-bottom: 10px;">
         <div onclick="togglePinnedList()" style="background: rgba(168, 85, 247, 0.15); border: 1px solid var(--link-color); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background 0.2s;">
@@ -54,22 +30,24 @@
     </div>
     {% endif %}
 
-    <!-- ОКНО ЧАТА (сюда добавляется класс image-top) -->
     <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
         {% include 'forum/chat_messages.html' %}
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ РЕДАКТИРОВАНИЯ -->
+    <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ -->
     <div id="edit-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
         <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--card-border); width: 90%; max-width: 400px; box-sizing: border-box; position: relative;">
             <h3 style="margin-top: 0;">Редактировать сообщение</h3>
             <textarea id="edit-textarea" style="width: 100%; height: 100px; margin-bottom: 10px; resize: none; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--input-border); padding: 10px;"></textarea>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
                 <button type="button" id="edit-emoji-btn" style="padding: 5px; font-size: 20px; background: transparent; border: none; cursor: pointer;">😀</button>
                 <div style="font-size: 12px; color: var(--meta-color);">
-                    📎 Заменить фото: <input type="file" id="edit-image" style="max-width: 150px; font-size: 12px;">
+                    📎 Заменить фото: <input type="file" id="edit-image" style="max-width: 120px; font-size: 12px;">
                 </div>
+                <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="checkbox" id="edit-image-first"> Фото сверху
+                </label>
             </div>
             <div id="edit-emoji-picker-container" style="position: absolute; bottom: 100px; left: 20px; display: none; z-index: 3000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;">
                 <emoji-picker id="edit-picker"></emoji-picker>
@@ -82,19 +60,15 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ ПЕРЕСЫЛКИ -->
+    <!-- МОДАЛЬНОЕ ОКНО ПЕРЕСЫЛКИ -->
     <div id="forward-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
         <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--card-border); width: 90%; max-width: 400px; box-sizing: border-box;">
             <h3 style="margin-top: 0;">Кому переслать?</h3>
             <input type="hidden" id="forward-msg-id">
-
             <select id="forward-user-select" style="width: 100%; padding: 10px; margin-bottom: 15px; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--input-border); border-radius: 6px;">
                 <option value="">-- Выберите пользователя --</option>
-                {% for contact in chat_contacts %}
-                    <option value="{{ contact.username }}">{{ contact.username }}</option>
-                {% endfor %}
+                {% for contact in chat_contacts %}<option value="{{ contact.username }}">{{ contact.username }}</option>{% endfor %}
             </select>
-
             <div style="display: flex; gap: 10px;">
                 <button onclick="sendForward()" style="flex: 1; padding: 10px; background-color: var(--link-color); color: white; border: none;">Переслать</button>
                 <button onclick="document.getElementById('forward-modal').style.display='none'" style="flex: 1; padding: 10px; background: transparent; border: 1px solid var(--card-border);">Отмена</button>
@@ -121,8 +95,13 @@
             <button type="button" id="emoji-btn" style="padding: 5px; font-size: 20px; background: transparent; border: none; cursor: pointer; flex-shrink: 0;">😀</button>
             <div style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 5px;">
                 {{ form.content }}
-                <div style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center;">
-                    <span style="margin-right: 5px;">📎</span> {{ form.image }}
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px;">
+                    <div style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center;">
+                        <span style="margin-right: 5px;">📎</span> {{ form.image }}
+                    </div>
+                    <label style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center; gap: 3px; cursor: pointer;">
+                        <input type="checkbox" name="image_first" id="image_first"> Фото сверху
+                    </label>
                 </div>
             </div>
             <button type="submit" style="padding: 8px 12px; flex-shrink: 0;">Отправить</button>
@@ -135,34 +114,8 @@
         const form = document.getElementById('chat-form');
         const textarea = document.querySelector('#chat-form textarea');
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        let isScrollingToPin = false; // Флаг для фикса бага с прокруткой
 
-        // --- ПЕРЕКЛЮЧАТЕЛЬ "ФОТО СВЕРХУ / ТЕКСТ СВЕРХУ" ---
-        const toggleBtn = document.getElementById('toggle-media-btn');
-        const toggleIcon = document.getElementById('toggle-icon');
-        const toggleText = document.getElementById('toggle-text');
-
-        // Загружаем сохраненный выбор при открытии
-        if (localStorage.getItem('media_order') === 'image_top') {
-            chatBox.classList.add('image-top');
-            toggleIcon.innerText = '⬆️';
-            toggleText.innerText = 'Картинка сверху';
-        }
-
-        toggleBtn.addEventListener('click', function() {
-            chatBox.classList.toggle('image-top');
-
-            if (chatBox.classList.contains('image-top')) {
-                localStorage.setItem('media_order', 'image_top');
-                toggleIcon.innerText = '⬆️';
-                toggleText.innerText = 'Картинка сверху';
-            } else {
-                localStorage.setItem('media_order', 'text_top');
-                toggleIcon.innerText = '⬇️';
-                toggleText.innerText = 'Текст сверху';
-            }
-        });
-
-        // --- РАБОТА С ЗАКРЕПАМИ ---
         function togglePinnedList() {
             const list = document.getElementById('pinned-list');
             const icon = document.getElementById('pin-toggle-icon');
@@ -173,21 +126,26 @@
         function scrollToMessage(msgId) {
             document.getElementById('pinned-list').style.display = 'none';
             document.getElementById('pin-toggle-icon').innerText = '▼';
+
+            isScrollingToPin = true; // Блокируем автоскролл
+
             const msgElement = document.getElementById('msg-bubble-' + msgId);
             if (msgElement) {
                 msgElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 const originalBg = msgElement.style.backgroundColor;
                 msgElement.style.transition = 'background-color 0.3s';
                 msgElement.style.backgroundColor = 'rgba(168, 85, 247, 0.5)';
+
                 setTimeout(() => {
                     msgElement.style.backgroundColor = originalBg;
                     msgElement.style.transition = '';
-                }, 1500);
+                    isScrollingToPin = false; // Возвращаем автоскролл через 2 секунды
+                }, 2000);
             }
         }
 
-        // --- ОСТАЛЬНАЯ ЛОГИКА ---
         function scrollToBottom() {
+            if (isScrollingToPin) return; // Если мы летим к закрепу, не мешаем!
             if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
             window.scrollTo(0, document.body.scrollHeight);
         }
@@ -203,7 +161,7 @@
                 .then(html => {
                     if (chatBox.innerHTML.trim() !== html.trim()) {
                         chatBox.innerHTML = html;
-                        chatBox.scrollTop = chatBox.scrollHeight;
+                        if (!isScrollingToPin) chatBox.scrollTop = chatBox.scrollHeight; // Не скроллим, если летим к закрепу
                     }
                 });
         }
@@ -272,21 +230,15 @@
             const msgId = document.getElementById('forward-msg-id').value;
             const targetUser = document.getElementById('forward-user-select').value;
             if (!targetUser) { alert('Выберите получателя'); return; }
-
             const formData = new FormData();
             formData.append('target_user', targetUser);
             formData.append('csrfmiddlewaretoken', csrfToken);
-
             fetch(`/chat/message/${msgId}/forward/`, { method: 'POST', body: formData })
-            .then(res => res.json())
-            .then(data => {
+            .then(res => res.json()).then(data => {
                 if (data.status === 'ok') {
                     document.getElementById('forward-modal').style.display = 'none';
-                    alert('Сообщение переслано!');
-                    refreshMessages();
-                } else {
-                    alert('Ошибка: ' + data.message);
-                }
+                    alert('Сообщение переслано!'); refreshMessages();
+                } else { alert('Ошибка: ' + data.message); }
             });
         }
 
@@ -302,10 +254,12 @@
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('edit-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
+                const isImgFirst = e.target.getAttribute('data-img-first') === '1';
                 const originalText = document.getElementById('msg-text-' + msgId).textContent;
                 document.getElementById('edit-msg-id').value = msgId;
                 document.getElementById('edit-textarea').value = originalText;
                 document.getElementById('edit-image').value = '';
+                document.getElementById('edit-image-first').checked = isImgFirst; // Ставим галочку
                 document.getElementById('edit-modal').style.display = 'flex';
             }
         });
@@ -320,9 +274,12 @@
             const msgId = document.getElementById('edit-msg-id').value;
             const newContent = document.getElementById('edit-textarea').value;
             const imageFile = document.getElementById('edit-image').files[0];
+            const imageFirst = document.getElementById('edit-image-first').checked;
+
             const formData = new FormData();
             formData.append('content', newContent);
             if (imageFile) formData.append('image', imageFile);
+            formData.append('image_first', imageFirst ? 'on' : ''); // Отправляем галочку
             formData.append('csrfmiddlewaretoken', csrfToken);
 
             fetch(`/chat/message/${msgId}/edit/`, { method: 'POST', body: formData })
