@@ -1,5 +1,5 @@
 {% for msg in chat_messages %}
-    <!-- Скрытый текст для редактирования -->
+    <!-- Скрытый текст для копирования и редактирования -->
     <span id="msg-text-{{ msg.pk }}" style="display: none;" data-content="{{ msg.content }}"></span>
 
     {% if msg.sender == user %}
@@ -10,34 +10,47 @@
                     <strong>{{ msg.reply_to.sender.username }}:</strong> {{ msg.reply_to.content|truncatechars:50 }}
                 </div>
             {% endif %}
+
             {{ msg.content|linebreaksbr }}
+
             {% if msg.image %}
                 <div style="margin-top: 8px;">
                     <a href="{{ msg.image.url }}" target="_blank"><img src="{{ msg.image.url }}" style="max-width: 100%; max-height: 200px; border-radius: 8px; display: block; object-fit: cover;"></a>
                 </div>
             {% endif %}
-            <div class="message-reactions" style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center;">
-                {% for reaction in msg.reactions.all %}
-                    {% if reaction.user == user %}
-                        <span onclick="addReaction({{ msg.pk }}, '{{ reaction.emoji }}')" style="cursor: pointer; background: rgba(168, 85, 247, 0.4); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #a855f7;" title="Убрать реакцию">{{ reaction.emoji }} 1</span>
-                    {% else %}
-                        <span style="background: rgba(168, 85, 247, 0.1); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #4c1d95; opacity: 0.7;">{{ reaction.emoji }}</span>
-                    {% endif %}
-                {% empty %}
-                    <span onclick="addReaction({{ msg.pk }}, '👍')" style="cursor: pointer; opacity: 0.5; padding: 2px 5px; font-size: 14px; border: 1px solid var(--card-border); border-radius: 10px;" title="Поставить лайк">👍+</span>
-                {% endfor %}
-            </div>
-            <div style="font-size: 0.7em; color: #ddd; text-align: right; margin-top: 5px; display: flex; justify-content: flex-end; align-items: center;">
-                <span onclick="setReply({{ msg.pk }}, '{{ msg.sender.username }}')" style="cursor: pointer; margin-right: 8px; font-size: 14px;" title="Ответить">↩️</span>
-                <div class="msg-actions" style="position: relative; margin-right: 8px;">
-                    <span class="actions-btn" onclick="toggleMenu(this)" style="cursor: pointer; padding: 2px 5px; opacity: 0.7;" title="Действия">⋮</span>
-                    <div class="actions-menu" style="display: none; position: absolute; bottom: 100%; right: 0; background: #333; border: 1px solid #555; border-radius: 5px; padding: 5px; z-index: 10; white-space: nowrap;">
-                        <span class="edit-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #fbbf24; font-size: 14px; padding: 2px 8px; display: block; border-bottom: 1px solid #555; margin-bottom: 3px;">✏️ Редактировать</span>
-                        <span class="delete-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #ef4444; font-size: 14px; padding: 2px 8px; display: block;">🗑️ Удалить</span>
+
+            <!-- НИЖНЯЯ ПАНЕЛЬ -->
+            <div style="font-size: 0.75em; color: #ddd; text-align: right; margin-top: 5px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;">
+
+                <div class="message-reactions" style="display: flex; gap: 4px; margin-right: auto;">
+                    {% for reaction in msg.reactions.all %}
+                        {% if reaction.user == user %}
+                            <span onclick="addReaction({{ msg.pk }}, '{{ reaction.emoji }}')" style="cursor: pointer; background: rgba(168, 85, 247, 0.4); padding: 1px 6px; border-radius: 10px; font-size: 12px; border: 1px solid #a855f7;" title="Убрать реакцию">{{ reaction.emoji }} 1</span>
+                        {% else %}
+                            <span style="background: rgba(168, 85, 247, 0.1); padding: 1px 6px; border-radius: 10px; font-size: 12px; border: 1px solid #4c1d95; opacity: 0.7;">{{ reaction.emoji }}</span>
+                        {% endif %}
+                    {% empty %}
+                        <span onclick="addReaction({{ msg.pk }}, '👍')" style="cursor: pointer; opacity: 0.5; padding: 1px 6px; font-size: 12px; border: 1px solid var(--card-border); border-radius: 10px;" title="Поставить лайк">👍+</span>
+                    {% endfor %}
+                </div>
+
+                <span onclick="setReply({{ msg.pk }}, '{{ msg.sender.username }}')" style="cursor: pointer; font-size: 16px;" title="Ответить">↩️</span>
+
+                <div class="msg-actions" style="position: relative;">
+                    <span class="actions-btn" onclick="toggleMenu(this)" style="cursor: pointer; font-size: 20px; line-height: 1; padding: 0 5px;" title="Действия">⋮</span>
+                    <div class="actions-menu" style="display: none; position: absolute; bottom: 100%; right: 0; background: #333; border: 1px solid #555; border-radius: 5px; padding: 5px; z-index: 10; white-space: nowrap; text-align: left;">
+                        <!-- НОВАЯ КНОПКА ЗАКРЕПЛЕНИЯ -->
+                        <span class="pin-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #818cf8; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📌 {% if msg.is_pinned %}Открепить{% else %}Закрепить{% endif %}</span>
+
+                        <span class="copy-msg-btn" data-content="{{ msg.content }}" style="cursor: pointer; color: #60a5fa; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📋 Копировать</span>
+                        <span class="forward-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #34d399; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📩 Переслать</span>
+                        <span class="edit-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #fbbf24; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">✏️ Редактировать</span>
+                        <span class="delete-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #ef4444; font-size: 14px; padding: 4px 8px; display: block;">🗑️ Удалить</span>
                     </div>
                 </div>
-                {{ msg.created_at|date:"H:i" }}
-                {% if msg.is_read %}<span style="color: #60a5fa; margin-left: 5px;" title="Прочитано">✓✓</span>{% else %}<span style="color: #9ca3af; margin-left: 5px;" title="Отправлено">✓</span>{% endif %}
+
+                <span style="margin-left: 2px;">{{ msg.created_at|date:"H:i" }}</span>
+                {% if msg.is_read %}<span style="color: #60a5fa;" title="Прочитано">✓✓</span>{% else %}<span style="color: #9ca3af;" title="Отправлено">✓</span>{% endif %}
             </div>
         </div>
     {% else %}
@@ -48,36 +61,49 @@
                     <strong>{{ msg.reply_to.sender.username }}:</strong> {{ msg.reply_to.content|truncatechars:50 }}
                 </div>
             {% endif %}
+
             {{ msg.content|linebreaksbr }}
+
             {% if msg.image %}
                 <div style="margin-top: 8px;">
                     <a href="{{ msg.image.url }}" target="_blank"><img src="{{ msg.image.url }}" style="max-width: 100%; max-height: 200px; border-radius: 8px; display: block; object-fit: cover;"></a>
                 </div>
             {% endif %}
-            <div class="message-reactions" style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center;">
-                {% for reaction in msg.reactions.all %}
-                    {% if reaction.user == user %}
-                        <span onclick="addReaction({{ msg.pk }}, '{{ reaction.emoji }}')" style="cursor: pointer; background: rgba(168, 85, 247, 0.4); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #a855f7;" title="Убрать реакцию">{{ reaction.emoji }} 1</span>
-                    {% else %}
-                        <span style="background: rgba(168, 85, 247, 0.1); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #4c1d95; opacity: 0.7;">{{ reaction.emoji }}</span>
-                    {% endif %}
-                {% empty %}
-                    <span onclick="addReaction({{ msg.pk }}, '👍')" style="cursor: pointer; opacity: 0.5; padding: 2px 5px; font-size: 14px; border: 1px solid var(--card-border); border-radius: 10px;" title="Поставить лайк">👍+</span>
-                {% endfor %}
-            </div>
-            <div style="font-size: 0.7em; color: var(--meta-color); text-align: left; margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center;">
-                    <span>{{ msg.created_at|date:"H:i" }}</span>
-                    <span onclick="setReply({{ msg.pk }}, '{{ msg.sender.username }}')" style="cursor: pointer; margin-left: 10px; font-size: 14px;" title="Ответить">↩️</span>
+
+            <div style="font-size: 0.75em; color: var(--meta-color); margin-top: 5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+
+                <div class="message-reactions" style="display: flex; gap: 4px;">
+                    {% for reaction in msg.reactions.all %}
+                        {% if reaction.user == user %}
+                            <span onclick="addReaction({{ msg.pk }}, '{{ reaction.emoji }}')" style="cursor: pointer; background: rgba(168, 85, 247, 0.4); padding: 1px 6px; border-radius: 10px; font-size: 12px; border: 1px solid #a855f7;" title="Убрать реакцию">{{ reaction.emoji }} 1</span>
+                        {% else %}
+                            <span style="background: rgba(168, 85, 247, 0.1); padding: 1px 6px; border-radius: 10px; font-size: 12px; border: 1px solid #4c1d95; opacity: 0.7;">{{ reaction.emoji }}</span>
+                        {% endif %}
+                    {% empty %}
+                        <span onclick="addReaction({{ msg.pk }}, '👍')" style="cursor: pointer; opacity: 0.5; padding: 1px 6px; font-size: 12px; border: 1px solid var(--card-border); border-radius: 10px;" title="Поставить лайк">👍+</span>
+                    {% endfor %}
                 </div>
-                {% if user.is_superuser %}
-                <div class="msg-actions" style="position: relative; margin-left: 8px;">
-                    <span class="actions-btn" onclick="toggleMenu(this)" style="cursor: pointer; padding: 2px 5px; opacity: 0.7;" title="Действия">⋮</span>
-                    <div class="actions-menu" style="display: none; position: absolute; bottom: 100%; left: 0; background: #333; border: 1px solid #555; border-radius: 5px; padding: 5px; z-index: 10; white-space: nowrap;">
-                        <span class="delete-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #ef4444; font-size: 14px; padding: 2px 8px; display: block;">🗑️ Удалить</span>
+
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span onclick="setReply({{ msg.pk }}, '{{ msg.sender.username }}')" style="cursor: pointer; font-size: 16px;" title="Ответить">↩️</span>
+
+                    <div class="msg-actions" style="position: relative;">
+                        <span class="actions-btn" onclick="toggleMenu(this)" style="cursor: pointer; font-size: 20px; line-height: 1; padding: 0 5px;" title="Действия">⋮</span>
+                        <div class="actions-menu" style="display: none; position: absolute; bottom: 100%; right: 0; background: #333; border: 1px solid #555; border-radius: 5px; padding: 5px; z-index: 10; white-space: nowrap; text-align: left;">
+                            <!-- КНОПКА ЗАКРЕПЛЕНИЯ (доступна всем для закрепления важных сообщений) -->
+                            <span class="pin-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #818cf8; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📌 {% if msg.is_pinned %}Открепить{% else %}Закрепить{% endif %}</span>
+
+                            <span class="copy-msg-btn" data-content="{{ msg.content }}" style="cursor: pointer; color: #60a5fa; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📋 Копировать</span>
+                            <span class="forward-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #34d399; font-size: 14px; padding: 4px 8px; display: block; border-bottom: 1px solid #555;">📩 Переслать</span>
+
+                            {% if user.is_superuser %}
+                            <span class="delete-msg-btn" data-id="{{ msg.pk }}" style="cursor: pointer; color: #ef4444; font-size: 14px; padding: 4px 8px; display: block;">🗑️ Удалить</span>
+                            {% endif %}
+                        </div>
                     </div>
+
+                    <span>{{ msg.created_at|date:"H:i" }}</span>
                 </div>
-                {% endif %}
             </div>
         </div>
     {% endif %}

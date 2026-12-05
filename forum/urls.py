@@ -28,4 +28,6 @@ urlpatterns = [
     path('chat/message/<int:pk>/delete/', views.DeleteMessageView.as_view(), name='delete_message'),
     path('chat/message/<int:message_id>/react/', views.ToggleReactionView.as_view(), name='toggle_reaction'),
     path('chat/message/<int:pk>/edit/', views.EditMessageView.as_view(), name='edit_message'),
+    path('chat/message/<int:pk>/forward/', views.ForwardMessageView.as_view(), name='forward_message'),
+    path('chat/message/<int:pk>/pin/', views.PinMessageView.as_view(), name='pin_message'),
 ]

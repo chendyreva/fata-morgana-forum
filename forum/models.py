@@ -112,6 +112,9 @@ class Message(models.Model):
         verbose_name='Ответ на'
     )
 
+    # НОВОЕ ПОЛЕ: Закрепленное сообщение
+    is_pinned = models.BooleanField(default=False, verbose_name='Закреплено')
+
     class Meta:
         ordering = ['created_at']
         verbose_name = 'Личное сообщение'

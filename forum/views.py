@@ -170,6 +170,15 @@ class ChatView(LoginRequiredMixin, FormMixin, DetailView):
 
         chat_messages.filter(receiver=current_user, is_read=False).update(is_read=True)
         context['chat_messages'] = chat_messages
+
+        # Получаем список контактов для пересылки
+        contacts = User.objects.filter(
+            Q(sent_messages__receiver=current_user) | Q(received_messages__sender=current_user)
+        ).distinct().exclude(id=current_user.id)
+        context['chat_contacts'] = contacts
+
+        # Получаем ВСЕ закрепленные сообщения
+        context['pinned_messages'] = chat_messages.filter(is_pinned=True)
         return context
 
     def post(self, request, *args, **kwargs):
@@ -366,4 +375,42 @@ class EditMessageView(LoginRequiredMixin, View):
             message.image = new_image
 
         message.save()
+        return JsonResponse({'status': 'ok'})
+
+
+# --- ПЕРЕСЫЛКА СООБЩЕНИЯ ---
+class ForwardMessageView(LoginRequiredMixin, View):
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            original_msg = Message.objects.get(pk=pk)
+        except Message.DoesNotExist:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено'}, status=404)
+
+        target_username = request.POST.get('target_user')
+        try:
+            target_user = User.objects.get(username=target_username)
+        except User.DoesNotExist:
+            return JsonResponse({'status': 'error', 'message': 'Получатель не найден'}, status=404)
+
+        # Создаем новое сообщение с пометкой "Переслано"
+        Message.objects.create(
+            sender=request.user,
+            receiver=target_user,
+            content=f"[Переслано от {original_msg.sender.username}]\n{original_msg.content}",
+            image=original_msg.image
+        )
+        return JsonResponse({'status': 'ok'})
+
+# --- ЗАКРЕПЛЕНИЕ СООБЩЕНИЯ ---
+class PinMessageView(LoginRequiredMixin, View):
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            message = Message.objects.get(pk=pk)
+        except Message.DoesNotExist:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено'}, status=404)
+
+        # Просто переключаем статус (закреплено / откреплено)
+        message.is_pinned = not message.is_pinned
+        message.save()
+
         return JsonResponse({'status': 'ok'})

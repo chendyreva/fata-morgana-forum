@@ -9,6 +9,30 @@
 
     <h2 style="color: var(--link-color);">Чат с {{ chat_user.username }}</h2>
 
+    <!-- БЛОК ЗАКРЕПЛЕННЫХ СООБЩЕНИЙ (Как в Телеграме) -->
+    {% if pinned_messages %}
+    <div style="margin-bottom: 10px;">
+        <!-- Шапка (видна всегда, если есть закрепы) -->
+        <div onclick="togglePinnedList()" style="background: rgba(168, 85, 247, 0.15); border: 1px solid var(--link-color); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background 0.2s;">
+            <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px;">
+                <strong style="color: var(--link-color);">📌 Закрепленные:</strong>
+                <span id="latest-pin-text" style="color: var(--text-color);">{{ pinned_messages.last.content|truncatechars:40 }}</span>
+            </div>
+            <span id="pin-toggle-icon" style="color: var(--link-color); font-weight: bold;">▼</span>
+        </div>
+
+        <!-- Выпадающий список всех закрепов -->
+        <div id="pinned-list" style="display: none; background: var(--card-bg); border: 1px solid var(--card-border); border-top: none; border-radius: 0 0 8px 8px; max-height: 200px; overflow-y: auto;">
+            {% for pin in pinned_messages %}
+            <div onclick="scrollToMessage({{ pin.pk }})" style="padding: 10px 15px; border-bottom: 1px solid var(--card-border); cursor: pointer; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--input-bg)'" onmouseout="this.style.backgroundColor='transparent'">
+                <div style="font-size: 12px; color: var(--link-color); margin-bottom: 3px;"><strong>{{ pin.sender.username }}</strong></div>
+                <div style="font-size: 14px; color: var(--text-color);">{{ pin.content|truncatechars:60 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Окно с сообщениями -->
     <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
         {% include 'forum/chat_messages.html' %}
@@ -18,22 +42,17 @@
     <div id="edit-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
         <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--card-border); width: 90%; max-width: 400px; box-sizing: border-box; position: relative;">
             <h3 style="margin-top: 0;">Редактировать сообщение</h3>
-
             <textarea id="edit-textarea" style="width: 100%; height: 100px; margin-bottom: 10px; resize: none; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--input-border); padding: 10px;"></textarea>
 
-            <!-- Кнопки эмодзи и загрузки фото -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <button type="button" id="edit-emoji-btn" style="padding: 5px; font-size: 20px; background: transparent; border: none; cursor: pointer;">😀</button>
                 <div style="font-size: 12px; color: var(--meta-color);">
                     📎 Заменить фото: <input type="file" id="edit-image" style="max-width: 150px; font-size: 12px;">
                 </div>
             </div>
-
-            <!-- Пикер для окна редактирования -->
             <div id="edit-emoji-picker-container" style="position: absolute; bottom: 100px; left: 20px; display: none; z-index: 3000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;">
                 <emoji-picker id="edit-picker"></emoji-picker>
             </div>
-
             <input type="hidden" id="edit-msg-id">
             <div style="display: flex; gap: 10px;">
                 <button onclick="saveEdit()" style="flex: 1; padding: 10px; background-color: var(--link-color); color: white; border: none;">Сохранить</button>
@@ -42,7 +61,27 @@
         </div>
     </div>
 
-    <!-- ФОРМА ОТПРАВКИ НОВОГО СООБЩЕНИЯ -->
+    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ ПЕРЕСЫЛКИ -->
+    <div id="forward-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
+        <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--card-border); width: 90%; max-width: 400px; box-sizing: border-box;">
+            <h3 style="margin-top: 0;">Кому переслать?</h3>
+            <input type="hidden" id="forward-msg-id">
+
+            <select id="forward-user-select" style="width: 100%; padding: 10px; margin-bottom: 15px; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--input-border); border-radius: 6px;">
+                <option value="">-- Выберите пользователя --</option>
+                {% for contact in chat_contacts %}
+                    <option value="{{ contact.username }}">{{ contact.username }}</option>
+                {% endfor %}
+            </select>
+
+            <div style="display: flex; gap: 10px;">
+                <button onclick="sendForward()" style="flex: 1; padding: 10px; background-color: var(--link-color); color: white; border: none;">Переслать</button>
+                <button onclick="document.getElementById('forward-modal').style.display='none'" style="flex: 1; padding: 10px; background: transparent; border: 1px solid var(--card-border);">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ФОРМА ОТПРАВКИ -->
     <form method="post" id="chat-form" enctype="multipart/form-data" style="width: 100%; box-sizing: border-box;">
         {% csrf_token %}
         <div id="reply-preview" style="display: none; background-color: var(--input-bg); border: 1px solid var(--input-border); border-radius: 6px; padding: 8px; margin-bottom: 8px; font-size: 13px; color: var(--meta-color);">
@@ -76,14 +115,47 @@
         const textarea = document.querySelector('#chat-form textarea');
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
+        // --- РАБОТА С ЗАКРЕПАМИ ---
+        function togglePinnedList() {
+            const list = document.getElementById('pinned-list');
+            const icon = document.getElementById('pin-toggle-icon');
+            if (list.style.display === 'none') {
+                list.style.display = 'block';
+                icon.innerText = '▲';
+            } else {
+                list.style.display = 'none';
+                icon.innerText = '▼';
+            }
+        }
+
+        function scrollToMessage(msgId) {
+            // Скрываем список закрепов, чтобы он не мешал
+            document.getElementById('pinned-list').style.display = 'none';
+            document.getElementById('pin-toggle-icon').innerText = '▼';
+
+            const msgElement = document.getElementById('msg-text-' + msgId);
+            if (msgElement) {
+                msgElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                // Подсветка сообщения
+                const bubble = msgElement.nextElementSibling;
+                if(bubble) {
+                    const originalBg = bubble.style.backgroundColor;
+                    bubble.style.transition = 'background-color 0.3s';
+                    bubble.style.backgroundColor = 'rgba(168, 85, 247, 0.5)';
+                    setTimeout(() => { bubble.style.backgroundColor = originalBg; }, 1500);
+                }
+            }
+        }
+
+        // --- ОСТАЛЬНАЯ ЛОГИКА ---
         function scrollToBottom() {
             if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
             window.scrollTo(0, document.body.scrollHeight);
         }
 
         function refreshMessages() {
-            // ЗАЩИТА: если открыто меню или модалка - не трогаем чат
-            if (document.getElementById('edit-modal').style.display === 'flex') return;
+            if (document.getElementById('edit-modal').style.display === 'flex' || document.getElementById('forward-modal').style.display === 'flex') return;
             let isMenuOpen = false;
             document.querySelectorAll('.actions-menu').forEach(m => { if (m.style.display === 'block') isMenuOpen = true; });
             if (isMenuOpen) return;
@@ -133,12 +205,52 @@
             menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
         }
         document.addEventListener('click', function(e) {
-            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn') && !e.target.classList.contains('edit-msg-btn')) {
+            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn') && !e.target.classList.contains('edit-msg-btn') && !e.target.classList.contains('copy-msg-btn') && !e.target.classList.contains('forward-msg-btn') && !e.target.classList.contains('pin-msg-btn')) {
                 document.querySelectorAll('.actions-menu').forEach(m => m.style.display = 'none');
             }
         });
 
-        // УДАЛЕНИЕ
+        chatBox.addEventListener('click', function(e) {
+            if (e.target.classList.contains('copy-msg-btn')) {
+                const textToCopy = e.target.getAttribute('data-content');
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    const originalText = e.target.innerText;
+                    e.target.innerText = '✅ Скопировано!';
+                    setTimeout(() => { e.target.innerText = originalText; }, 1500);
+                });
+            }
+        });
+
+        chatBox.addEventListener('click', function(e) {
+            if (e.target.classList.contains('forward-msg-btn')) {
+                const msgId = e.target.getAttribute('data-id');
+                document.getElementById('forward-msg-id').value = msgId;
+                document.getElementById('forward-modal').style.display = 'flex';
+            }
+        });
+
+        function sendForward() {
+            const msgId = document.getElementById('forward-msg-id').value;
+            const targetUser = document.getElementById('forward-user-select').value;
+            if (!targetUser) { alert('Выберите получателя'); return; }
+
+            const formData = new FormData();
+            formData.append('target_user', targetUser);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            fetch(`/chat/message/${msgId}/forward/`, { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    document.getElementById('forward-modal').style.display = 'none';
+                    alert('Сообщение переслано!');
+                    refreshMessages();
+                } else {
+                    alert('Ошибка: ' + data.message);
+                }
+            });
+        }
+
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('delete-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
@@ -148,15 +260,13 @@
             }
         });
 
-        // ОТКРЫТИЕ РЕДАКТИРОВАНИЯ
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('edit-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
                 const originalText = document.getElementById('msg-text-' + msgId).getAttribute('data-content');
-
                 document.getElementById('edit-msg-id').value = msgId;
                 document.getElementById('edit-textarea').value = originalText;
-                document.getElementById('edit-image').value = ''; // Очищаем поле файла
+                document.getElementById('edit-image').value = '';
                 document.getElementById('edit-modal').style.display = 'flex';
             }
         });
@@ -167,30 +277,21 @@
             refreshMessages();
         }
 
-        // СОХРАНЕНИЕ РЕДАКТИРОВАНИЯ (с поддержкой фото)
         function saveEdit() {
             const msgId = document.getElementById('edit-msg-id').value;
             const newContent = document.getElementById('edit-textarea').value;
             const imageFile = document.getElementById('edit-image').files[0];
-
             const formData = new FormData();
             formData.append('content', newContent);
-            if (imageFile) {
-                formData.append('image', imageFile);
-            }
+            if (imageFile) formData.append('image', imageFile);
             formData.append('csrfmiddlewaretoken', csrfToken);
 
-            fetch(`/chat/message/${msgId}/edit/`, {
-                method: 'POST',
-                body: formData
-            })
+            fetch(`/chat/message/${msgId}/edit/`, { method: 'POST', body: formData })
             .then(res => res.json()).then(data => {
-                if (data.status === 'ok') closeEditModal();
-                else alert('Ошибка: ' + data.message);
+                if (data.status === 'ok') closeEditModal(); else alert('Ошибка: ' + data.message);
             });
         }
 
-        // РЕАКЦИИ
         function addReaction(msgId, emoji) {
             const formData = new FormData();
             formData.append('emoji', emoji); formData.append('csrfmiddlewaretoken', csrfToken);
@@ -198,32 +299,28 @@
             .then(res => res.json()).then(data => { if (data.status === 'ok') refreshMessages(); });
         }
 
-        // ЭМОДЗИ ДЛЯ ФОРМЫ ОТПРАВКИ
+        chatBox.addEventListener('click', function(e) {
+            if (e.target.classList.contains('pin-msg-btn')) {
+                const msgId = e.target.getAttribute('data-id');
+                fetch(`/chat/message/${msgId}/pin/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } })
+                .then(res => res.json()).then(data => {
+                    if (data.status === 'ok') window.location.reload();
+                });
+            }
+        });
+
         const emojiBtn = document.getElementById('emoji-btn');
         const pickerContainer = document.getElementById('emoji-picker-container');
         const picker = document.querySelector('emoji-picker');
         emojiBtn.addEventListener('click', function(e) { e.preventDefault(); pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none'; });
         if (picker) { picker.addEventListener('emoji-click', event => { textarea.value += event.detail.unicode; textarea.focus(); pickerContainer.style.display = 'none'; }); }
 
-        // ЭМОДЗИ ДЛЯ ОКНА РЕДАКТИРОВАНИЯ
         const editEmojiBtn = document.getElementById('edit-emoji-btn');
         const editPickerContainer = document.getElementById('edit-emoji-picker-container');
         const editPicker = document.getElementById('edit-picker');
         const editTextarea = document.getElementById('edit-textarea');
-
-        if (editEmojiBtn) {
-            editEmojiBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                editPickerContainer.style.display = (editPickerContainer.style.display === 'none') ? 'block' : 'none';
-            });
-        }
-        if (editPicker) {
-            editPicker.addEventListener('emoji-click', event => {
-                editTextarea.value += event.detail.unicode;
-                editTextarea.focus();
-                editPickerContainer.style.display = 'none';
-            });
-        }
+        if (editEmojiBtn) { editEmojiBtn.addEventListener('click', function(e) { e.preventDefault(); editPickerContainer.style.display = (editPickerContainer.style.display === 'none') ? 'block' : 'none'; }); }
+        if (editPicker) { editPicker.addEventListener('emoji-click', event => { editTextarea.value += event.detail.unicode; editTextarea.focus(); editPickerContainer.style.display = 'none'; }); }
 
         document.addEventListener('DOMContentLoaded', () => {
             scrollToBottom();
