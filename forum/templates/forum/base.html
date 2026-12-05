@@ -53,6 +53,7 @@
         a:hover { text-decoration: underline; color: var(--link-hover); }
         hr { border: 0; border-top: 1px solid var(--card-border); margin: 20px 0; }
         h2, h3 { color: var(--heading-color); }
+
         .topic-card {
             border: 1px solid var(--card-border);
             background-color: var(--card-bg);
@@ -63,9 +64,11 @@
         .topic-card h3 { margin-top: 0; }
         .topic-card h3 a { color: var(--link-color); text-shadow: 0px 0px 8px rgba(168, 85, 247, 0.4); }
         body.light-theme .topic-card h3 a { text-shadow: none; }
+
         .post { border-bottom: 1px solid var(--card-border); padding: 15px 0; }
         .post:last-child { border-bottom: none; }
         .meta { color: var(--meta-color); font-size: 0.9em; margin-bottom: 5px; }
+
         input[type="text"], input[type="password"], textarea {
             background-color: var(--input-bg);
             color: var(--text-color);
@@ -78,6 +81,7 @@
             box-sizing: border-box;
         }
         input:focus, textarea:focus { outline: none; border-color: var(--link-color); }
+
         button {
             background-color: var(--card-bg);
             color: var(--text-color);
@@ -89,12 +93,62 @@
             transition: all 0.2s;
         }
         button:hover { background-color: var(--card-border); border-color: var(--link-color); }
+
+        /* Стили для адаптивности */
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .nav-container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .nav-container a { white-space: nowrap; }
+        .profile-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+            white-space: nowrap;
+        }
+
+        /* --- АДАПТИВ: уменьшаем размеры на узких экранах --- */
+        @media (max-width: 900px) {
+            .header-container h1 a { font-size: 1.3em; }
+            .nav-container { gap: 10px; font-size: 12px; padding: 8px 10px; }
+            .profile-container { gap: 6px; }
+            .profile-container a { padding-left: 8px; gap: 5px; }
+            .profile-container a span:first-child { width: 20px; height: 20px; }
+            .profile-container button { padding: 3px 6px; font-size: 11px; }
+        }
+
+        /* --- СОВСЕМ УЗКИЙ ЭКРАН (телефон) --- */
+        @media (max-width: 600px) {
+            body { padding: 0 10px; margin: 10px auto; }
+            .header-container h1 a { font-size: 1.1em; }
+            .nav-container { gap: 8px; font-size: 11px; padding: 6px 8px; }
+            .profile-container a span:last-child { display: none; } /* Прячем текст имени, оставляем только аватарку */
+            .theme-toggle, #notify-btn { font-size: 16px !important; padding: 3px !important; }
+        }
     </style>
 </head>
 <body>
-    <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
+    <!-- ШАПКА -->
+    <header class="header-container">
         <h1 style="margin: 0; white-space: nowrap;">
-            <a href="{% url 'topic_list' %}" style="color: var(--link-color); text-shadow: 0 0 12px rgba(168, 85, 247, 0.7); text-decoration: none; font-weight: 900; font-size: 1.6em;">
+            <a href="{% url 'topic_list' %}" style="color: var(--link-color); text-shadow: 0 0 12px rgba(168, 85, 247, 0.7); text-decoration: none; font-weight: 900;">
                 ФАТА МОРГАНА
             </a>
         </h1>
@@ -106,30 +160,38 @@
         </div>
     </header>
 
-    <nav style="background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 15px; margin-bottom: 20px; display: flex; gap: 15px; font-size: 14px; align-items: center; flex-wrap: wrap;">
+    <!-- НАВИГАЦИЯ -->
+    <nav class="nav-container">
         <a href="{% url 'topic_list' %}" style="color: var(--text-color); font-weight: bold; text-decoration: none;">🏠 Все темы</a>
+
         {% if user.is_authenticated %}
             <a href="{% url 'inbox' %}" style="color: var(--text-color); text-decoration: none; display: flex; align-items: center;">
-                💬 Мои сообщения
+                💬 Сообщения
                 <span id="unread-badge" style="background-color: #ef4444; color: white; font-size: 11px; font-weight: bold; border-radius: 10px; padding: 2px 6px; margin-left: 6px; {% if unread_count == 0 %}display: none;{% endif %}">
                     {{ unread_count }}
                 </span>
             </a>
             <a href="{% url 'topic_create' %}" style="color: var(--link-color); font-weight: bold;">+ Создать тему</a>
-            <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+
+            <!-- Профиль и Выход -->
+            <div class="profile-container">
                 <a href="{% url 'user_profile' user.username %}" style="display: flex; align-items: center; gap: 8px; text-decoration: none; border-left: 1px solid var(--card-border); padding-left: 15px;">
                     <span style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background-color: var(--card-border); display: flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0;">
-                        {% if user.avatar %}<img src="{{ user.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">{% else %}👤{% endif %}
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            👤
+                        {% endif %}
                     </span>
                     <span style="color: var(--link-color); font-weight: bold;">{{ user.username }}</span>
                 </a>
                 <form action="{% url 'logout' %}" method="post" style="margin: 0;">
                     {% csrf_token %}
-                    <button type="submit" style="padding: 4px 8px; font-size: 12px; background: transparent; border: 1px solid var(--card-border);">Выйти</button>
+                    <button type="submit" style="background: transparent; border: 1px solid var(--card-border);">Выйти</button>
                 </form>
             </div>
         {% else %}
-            <div style="margin-left: auto; display: flex; gap: 10px;">
+            <div class="profile-container">
                 <a href="{% url 'login' %}" style="color: var(--text-color); text-decoration: none;">Войти</a>
                 <a href="{% url 'register' %}" style="color: var(--link-color); font-weight: bold;">Регистрация</a>
             </div>
@@ -140,7 +202,9 @@
         {% block content %}{% endblock %}
     </main>
 
+    <!-- СКРИПТЫ -->
     <script>
+        // Тема
         const currentTheme = localStorage.getItem('theme');
         if (currentTheme === 'light') document.body.classList.add('light-theme');
         const themeToggle = document.getElementById('theme-toggle');
@@ -151,6 +215,7 @@
             });
         }
 
+        // Уведомления
         {% if user.is_authenticated %}
         let previousUnreadCount = parseInt("{{ unread_count|default:0 }}") || 0;
         const notifyBtn = document.getElementById('notify-btn');
@@ -189,6 +254,7 @@
         }
 
         updateNotifyButton();
+
         if (notifyBtn) {
             notifyBtn.addEventListener('click', function() {
                 if (!("Notification" in window)) { alert("Браузер не поддерживает уведомления."); return; }
