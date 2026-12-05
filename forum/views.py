@@ -347,16 +347,23 @@ class EditMessageView(LoginRequiredMixin, View):
         except Message.DoesNotExist:
             return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено'}, status=404)
 
-        # Редактировать может только автор
         if request.user != message.sender:
             return JsonResponse({'status': 'error', 'message': 'Нет прав на редактирование'}, status=403)
 
         new_content = request.POST.get('content', '').strip()
+        new_image = request.FILES.get('image')  # <--- Получаем картинку, если она есть
 
-        # Если текст пустой и нет картинки — не разрешаем
-        if not new_content and not message.image:
+        # Если текста нет, и нет ни старой, ни новой картинки — запрещаем
+        if not new_content and not message.image and not new_image:
             return JsonResponse({'status': 'error', 'message': 'Сообщение не может быть пустым'}, status=400)
 
         message.content = new_content
+
+        # Если загрузили новую картинку — заменяем старую
+        if new_image:
+            if message.image:
+                message.image.delete(save=False)  # Удаляем старый файл с диска
+            message.image = new_image
+
         message.save()
         return JsonResponse({'status': 'ok'})
