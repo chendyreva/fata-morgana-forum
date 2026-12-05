@@ -88,7 +88,7 @@
         </div>
 
         <div id="emoji-picker-container" style="position: absolute; bottom: 80px; right: 10px; display: none; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;">
-            <emoji-picker></emoji-picker>
+            <emoji-picker id="main-picker"></emoji-picker>
         </div>
 
         <div style="display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap;">
@@ -99,7 +99,8 @@
                     <div style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center;">
                         <span style="margin-right: 5px;">📎</span> {{ form.image }}
                     </div>
-                    <label style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center; gap: 3px; cursor: pointer;">
+                    <!-- Эта галочка скрыта по умолчанию и появится только при выборе фото -->
+                    <label id="image-first-label" style="display: none; font-size: 12px; color: var(--meta-color); align-items: center; gap: 3px; cursor: pointer;">
                         <input type="checkbox" name="image_first" id="image_first"> Фото сверху
                     </label>
                 </div>
@@ -114,8 +115,24 @@
         const form = document.getElementById('chat-form');
         const textarea = document.querySelector('#chat-form textarea');
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        let isScrollingToPin = false; // Флаг для фикса бага с прокруткой
+        let isScrollingToPin = false;
+        let isMenuOpen = false; // Флаг, чтобы чат не обновлялся, пока открыто меню
 
+        // --- ПОКАЗ ГАЛОЧКИ "ФОТО СВЕРХУ" ---
+        const imageInput = document.querySelector('#chat-form input[type="file"]');
+        const imageFirstLabel = document.getElementById('image-first-label');
+        if (imageInput && imageFirstLabel) {
+            imageInput.addEventListener('change', function() {
+                if (this.files.length > 0) {
+                    imageFirstLabel.style.display = 'flex'; // Показываем
+                } else {
+                    imageFirstLabel.style.display = 'none'; // Прячем
+                    document.getElementById('image_first').checked = false; // Снимаем галочку
+                }
+            });
+        }
+
+        // --- РАБОТА С ЗАКРЕПАМИ ---
         function togglePinnedList() {
             const list = document.getElementById('pinned-list');
             const icon = document.getElementById('pin-toggle-icon');
@@ -126,8 +143,7 @@
         function scrollToMessage(msgId) {
             document.getElementById('pinned-list').style.display = 'none';
             document.getElementById('pin-toggle-icon').innerText = '▼';
-
-            isScrollingToPin = true; // Блокируем автоскролл
+            isScrollingToPin = true;
 
             const msgElement = document.getElementById('msg-bubble-' + msgId);
             if (msgElement) {
@@ -135,33 +151,32 @@
                 const originalBg = msgElement.style.backgroundColor;
                 msgElement.style.transition = 'background-color 0.3s';
                 msgElement.style.backgroundColor = 'rgba(168, 85, 247, 0.5)';
-
                 setTimeout(() => {
                     msgElement.style.backgroundColor = originalBg;
                     msgElement.style.transition = '';
-                    isScrollingToPin = false; // Возвращаем автоскролл через 2 секунды
+                    isScrollingToPin = false;
                 }, 2000);
             }
         }
 
+        // --- ОСТАЛЬНАЯ ЛОГИКА ---
         function scrollToBottom() {
-            if (isScrollingToPin) return; // Если мы летим к закрепу, не мешаем!
+            if (isScrollingToPin) return;
             if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
             window.scrollTo(0, document.body.scrollHeight);
         }
 
         function refreshMessages() {
-            if (document.getElementById('edit-modal').style.display === 'flex' || document.getElementById('forward-modal').style.display === 'flex') return;
-            let isMenuOpen = false;
-            document.querySelectorAll('.actions-menu').forEach(m => { if (m.style.display === 'block') isMenuOpen = true; });
-            if (isMenuOpen) return;
+            if (document.getElementById('edit-modal').style.display === 'flex' ||
+                document.getElementById('forward-modal').style.display === 'flex' ||
+                isMenuOpen) return; // Если открыто меню, не обновляем
 
             fetch("{% url 'chat_messages' chat_user.username %}")
                 .then(response => response.text())
                 .then(html => {
                     if (chatBox.innerHTML.trim() !== html.trim()) {
                         chatBox.innerHTML = html;
-                        if (!isScrollingToPin) chatBox.scrollTop = chatBox.scrollHeight; // Не скроллим, если летим к закрепу
+                        if (!isScrollingToPin) chatBox.scrollTop = chatBox.scrollHeight;
                     }
                 });
         }
@@ -173,7 +188,11 @@
                 fetch(form.action, { method: 'POST', body: formData })
                 .then(response => {
                     if (response.ok || response.redirected) {
-                        form.reset(); cancelReply(); refreshMessages(); scrollToBottom();
+                        form.reset();
+                        cancelReply();
+                        if(imageFirstLabel) imageFirstLabel.style.display = 'none'; // Прячем галочку после отправки
+                        refreshMessages();
+                        scrollToBottom();
                     }
                 });
             });
@@ -198,11 +217,20 @@
         function toggleMenu(el) {
             document.querySelectorAll('.actions-menu').forEach(m => { if (m !== el.nextElementSibling) m.style.display = 'none'; });
             const menu = el.nextElementSibling;
-            menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
+            if (menu.style.display === 'none') {
+                menu.style.display = 'block';
+                isMenuOpen = true; // Меню открыто
+            } else {
+                menu.style.display = 'none';
+                isMenuOpen = false; // Меню закрыто
+            }
         }
+
+        // Закрываем меню и возвращаем обновление только если кликнули ВНЕ меню
         document.addEventListener('click', function(e) {
-            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn') && !e.target.classList.contains('edit-msg-btn') && !e.target.classList.contains('copy-msg-btn') && !e.target.classList.contains('forward-msg-btn') && !e.target.classList.contains('pin-msg-btn')) {
+            if (!e.target.closest('.msg-actions')) {
                 document.querySelectorAll('.actions-menu').forEach(m => m.style.display = 'none');
+                isMenuOpen = false;
             }
         });
 
@@ -259,7 +287,7 @@
                 document.getElementById('edit-msg-id').value = msgId;
                 document.getElementById('edit-textarea').value = originalText;
                 document.getElementById('edit-image').value = '';
-                document.getElementById('edit-image-first').checked = isImgFirst; // Ставим галочку
+                document.getElementById('edit-image-first').checked = isImgFirst;
                 document.getElementById('edit-modal').style.display = 'flex';
             }
         });
@@ -279,7 +307,7 @@
             const formData = new FormData();
             formData.append('content', newContent);
             if (imageFile) formData.append('image', imageFile);
-            formData.append('image_first', imageFirst ? 'on' : ''); // Отправляем галочку
+            formData.append('image_first', imageFirst ? 'on' : '');
             formData.append('csrfmiddlewaretoken', csrfToken);
 
             fetch(`/chat/message/${msgId}/edit/`, { method: 'POST', body: formData })
@@ -305,11 +333,24 @@
             }
         });
 
+        // --- ИСПРАВЛЕНИЕ ЭМОДЗИ ---
         const emojiBtn = document.getElementById('emoji-btn');
         const pickerContainer = document.getElementById('emoji-picker-container');
-        const picker = document.querySelector('emoji-picker');
-        emojiBtn.addEventListener('click', function(e) { e.preventDefault(); pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none'; });
-        if (picker) { picker.addEventListener('emoji-click', event => { textarea.value += event.detail.unicode; textarea.focus(); pickerContainer.style.display = 'none'; }); }
+        // Берем именно ту панель, которая в контейнере, а не в модалке!
+        const picker = document.querySelector('#emoji-picker-container #main-picker');
+
+        emojiBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
+        });
+
+        if (picker) {
+            picker.addEventListener('emoji-click', event => {
+                textarea.value += event.detail.unicode;
+                textarea.focus();
+                pickerContainer.style.display = 'none';
+            });
+        }
 
         const editEmojiBtn = document.getElementById('edit-emoji-btn');
         const editPickerContainer = document.getElementById('edit-emoji-picker-container');
