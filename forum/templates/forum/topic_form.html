@@ -1,16 +1,20 @@
 {% extends 'forum/base.html' %}
-
 {% block content %}
-    <h2>Создать новую тему</h2>
-
-    <form method="post">
-        <!-- Обязательный тег для безопасности Django -->
-        {% csrf_token %}
-        
-        <!-- Выводим форму в виде параграфов -->
-        {{ form.as_p }}
-        
-        <button type="submit" style="padding: 5px 15px; cursor: pointer;">Создать</button>
-        <a href="{% url 'topic_list' %}" style="margin-left: 10px;">Отмена</a>
-    </form>
+    <div style="max-width: 600px; margin: 0 auto;">
+        <h2>{% if object %}Редактировать тему{% else %}Создать новую тему{% endif %}</h2>
+        <form method="post" enctype="multipart/form-data" style="margin-top: 20px; background-color: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--card-border);">
+            {% csrf_token %}
+            <div style="margin-bottom: 15px;">
+                {{ form.as_p }}
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="submit" style="padding: 10px 20px; background-color: var(--link-color); color: white; border: none; font-weight: bold;">Сохранить</button>
+                {% if object %}
+                    <a href="{% url 'topic_detail' object.pk %}" style="padding: 10px 20px; border: 1px solid var(--card-border); border-radius: 6px; text-decoration: none; color: var(--text-color);">Отмена</a>
+                {% else %}
+                    <a href="{% url 'topic_list' %}" style="padding: 10px 20px; border: 1px solid var(--card-border); border-radius: 6px; text-decoration: none; color: var(--text-color);">Отмена</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
 {% endblock %}

@@ -13,10 +13,21 @@
         {% include 'forum/chat_messages.html' %}
     </div>
 
+    <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ -->
+    <div id="edit-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
+        <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--card-border); width: 90%; max-width: 400px; box-sizing: border-box;">
+            <h3 style="margin-top: 0;">Редактировать сообщение</h3>
+            <textarea id="edit-textarea" style="width: 100%; height: 100px; margin-bottom: 15px; resize: none; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--input-border); padding: 10px;"></textarea>
+            <input type="hidden" id="edit-msg-id">
+            <div style="display: flex; gap: 10px;">
+                <button onclick="saveEdit()" style="flex: 1; padding: 10px; background-color: var(--link-color); color: white; border: none;">Сохранить</button>
+                <button onclick="closeEditModal()" style="flex: 1; padding: 10px; background: transparent; border: 1px solid var(--card-border);">Отмена</button>
+            </div>
+        </div>
+    </div>
+
     <form method="post" id="chat-form" enctype="multipart/form-data" style="width: 100%; box-sizing: border-box;">
         {% csrf_token %}
-
-        <!-- БЛОК ПРЕВЬЮ ОТВЕТА (Скрыт по умолчанию) -->
         <div id="reply-preview" style="display: none; background-color: var(--input-bg); border: 1px solid var(--input-border); border-radius: 6px; padding: 8px; margin-bottom: 8px; font-size: 13px; color: var(--meta-color);">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span>Ответ на: <strong id="reply-username" style="color: var(--link-color);"></strong></span>
@@ -31,21 +42,17 @@
 
         <div style="display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap;">
             <button type="button" id="emoji-btn" style="padding: 5px; font-size: 20px; background: transparent; border: none; cursor: pointer; flex-shrink: 0;">😀</button>
-
             <div style="flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 5px;">
                 {{ form.content }}
                 <div style="font-size: 12px; color: var(--meta-color); display: flex; align-items: center;">
-                    <span style="margin-right: 5px;">📎</span>
-                    {{ form.image }}
+                    <span style="margin-right: 5px;">📎</span> {{ form.image }}
                 </div>
             </div>
-
             <button type="submit" style="padding: 8px 12px; flex-shrink: 0;">Отправить</button>
         </div>
     </form>
 
     <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
-
     <script>
         const chatBox = document.getElementById('chat-box');
         const form = document.getElementById('chat-form');
@@ -58,6 +65,12 @@
         }
 
         function refreshMessages() {
+            // ЗАЩИТА: если открыто меню или модалка - не трогаем чат
+            if (document.getElementById('edit-modal').style.display === 'flex') return;
+            let isMenuOpen = false;
+            document.querySelectorAll('.actions-menu').forEach(m => { if (m.style.display === 'block') isMenuOpen = true; });
+            if (isMenuOpen) return;
+
             fetch("{% url 'chat_messages' chat_user.username %}")
                 .then(response => response.text())
                 .then(html => {
@@ -75,25 +88,17 @@
                 fetch(form.action, { method: 'POST', body: formData })
                 .then(response => {
                     if (response.ok || response.redirected) {
-                        form.reset();
-                        cancelReply(); // Очищаем превью ответа после отправки
-                        refreshMessages();
-                        scrollToBottom();
+                        form.reset(); cancelReply(); refreshMessages(); scrollToBottom();
                     }
                 });
             });
-
             textarea.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-                }
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
             });
             textarea.style.maxHeight = "80px";
             textarea.style.overflowY = "auto";
         }
 
-        // ОТВЕТЫ НА СООБЩЕНИЯ
         function setReply(id, username) {
             document.getElementById('reply_to_id').value = id;
             document.getElementById('reply-username').innerText = username;
@@ -105,66 +110,70 @@
             document.getElementById('reply-preview').style.display = 'none';
         }
 
-        // Меню действий
         function toggleMenu(el) {
-            document.querySelectorAll('.actions-menu').forEach(m => {
-                if (m !== el.nextElementSibling) m.style.display = 'none';
-            });
+            document.querySelectorAll('.actions-menu').forEach(m => { if (m !== el.nextElementSibling) m.style.display = 'none'; });
             const menu = el.nextElementSibling;
             menu.style.display = (menu.style.display === 'none') ? 'block' : 'none';
         }
         document.addEventListener('click', function(e) {
-            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn')) {
+            if (!e.target.classList.contains('actions-btn') && !e.target.classList.contains('delete-msg-btn') && !e.target.classList.contains('edit-msg-btn')) {
                 document.querySelectorAll('.actions-menu').forEach(m => m.style.display = 'none');
             }
         });
 
-        // Удаление сообщений
+        // УДАЛЕНИЕ
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('delete-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
                 if (!confirm('Вы уверены, что хотите удалить это сообщение?')) return;
-
-                fetch(`/chat/message/${msgId}/delete/`, {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': csrfToken }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'ok') refreshMessages();
-                    else alert('Ошибка: ' + data.message);
-                });
+                fetch(`/chat/message/${msgId}/delete/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } })
+                .then(res => res.json()).then(data => { if (data.status === 'ok') refreshMessages(); else alert(data.message); });
             }
         });
 
-        // Реакции
-        function addReaction(msgId, emoji) {
-            const formData = new FormData();
-            formData.append('emoji', emoji);
-            formData.append('csrfmiddlewaretoken', csrfToken);
+        // РЕДАКТИРОВАНИЕ
+        chatBox.addEventListener('click', function(e) {
+            if (e.target.classList.contains('edit-msg-btn')) {
+                const msgId = e.target.getAttribute('data-id');
+                const originalText = document.getElementById('msg-text-' + msgId).getAttribute('data-content');
+                document.getElementById('edit-msg-id').value = msgId;
+                document.getElementById('edit-textarea').value = originalText;
+                document.getElementById('edit-modal').style.display = 'flex';
+            }
+        });
 
-            fetch(`/chat/message/${msgId}/react/`, { method: 'POST', body: formData })
-            .then(response => response.json())
-            .then(data => { if (data.status === 'ok') refreshMessages(); });
+        function closeEditModal() {
+            document.getElementById('edit-modal').style.display = 'none';
+            refreshMessages();
         }
 
-        // Эмодзи
+        function saveEdit() {
+            const msgId = document.getElementById('edit-msg-id').value;
+            const newContent = document.getElementById('edit-textarea').value;
+            const formData = new FormData();
+            formData.append('content', newContent);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+            fetch(`/chat/message/${msgId}/edit/`, { method: 'POST', body: formData })
+            .then(res => res.json()).then(data => {
+                if (data.status === 'ok') closeEditModal();
+                else alert('Ошибка: ' + data.message);
+            });
+        }
+
+        // РЕАКЦИИ
+        function addReaction(msgId, emoji) {
+            const formData = new FormData();
+            formData.append('emoji', emoji); formData.append('csrfmiddlewaretoken', csrfToken);
+            fetch(`/chat/message/${msgId}/react/`, { method: 'POST', body: formData })
+            .then(res => res.json()).then(data => { if (data.status === 'ok') refreshMessages(); });
+        }
+
+        // ЭМОДЗИ
         const emojiBtn = document.getElementById('emoji-btn');
         const pickerContainer = document.getElementById('emoji-picker-container');
         const picker = document.querySelector('emoji-picker');
-
-        emojiBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none';
-        });
-
-        if (picker) {
-            picker.addEventListener('emoji-click', event => {
-                textarea.value += event.detail.unicode;
-                textarea.focus();
-                pickerContainer.style.display = 'none';
-            });
-        }
+        emojiBtn.addEventListener('click', function(e) { e.preventDefault(); pickerContainer.style.display = (pickerContainer.style.display === 'none') ? 'block' : 'none'; });
+        if (picker) { picker.addEventListener('emoji-click', event => { textarea.value += event.detail.unicode; textarea.focus(); pickerContainer.style.display = 'none'; }); }
 
         document.addEventListener('DOMContentLoaded', () => {
             scrollToBottom();

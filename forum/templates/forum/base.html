@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ФАТА МОРГАНА</title>
     <style>
-        /* --- 1. ПЕРЕМЕННЫЕ ДЛЯ ТЕМНОЙ ТЕМЫ --- */
         :root {
             --bg-color: #000000;
             --text-color: #ffffff;
@@ -18,12 +17,9 @@
             --input-bg: #111111;
             --input-border: #444444;
             --meta-color: #9ca3af;
-
             --bg-image: url('{% static "images/dark_bg.jpg.jpeg" %}');
             --bg-overlay: rgba(0, 0, 0, 0.75);
         }
-
-        /* --- 2. ПЕРЕМЕННЫЕ ДЛЯ СВЕТЛОЙ ТЕМЫ --- */
         body.light-theme {
             --bg-color: #f3f4f6;
             --text-color: #1f2937;
@@ -35,12 +31,9 @@
             --input-bg: #ffffff;
             --input-border: #d1d5db;
             --meta-color: #6b7280;
-
             --bg-image: url('{% static "images/light_bg.jpg.jpeg" %}');
             --bg-overlay: rgba(255, 255, 255, 0.75);
         }
-
-        /* --- 3. БАЗОВЫЕ СТИЛИ --- */
         body {
             font-family: Arial, sans-serif;
             margin: 20px auto;
@@ -56,35 +49,23 @@
             background-attachment: fixed;
             background-position: center center;
         }
-
         a { color: var(--link-color); text-decoration: none; transition: color 0.2s; }
         a:hover { text-decoration: underline; color: var(--link-hover); }
         hr { border: 0; border-top: 1px solid var(--card-border); margin: 20px 0; }
         h2, h3 { color: var(--heading-color); }
-
         .topic-card {
             border: 1px solid var(--card-border);
             background-color: var(--card-bg);
             padding: 15px;
             margin-bottom: 15px;
             border-radius: 8px;
-            transition: background-color 0.3s, border-color 0.3s;
         }
         .topic-card h3 { margin-top: 0; }
-
-        .topic-card h3 a {
-            color: var(--link-color);
-            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 0px 8px rgba(168, 85, 247, 0.4);
-            transition: all 0.2s ease-in-out;
-        }
-        body.light-theme .topic-card h3 a { text-shadow: none; color: var(--link-color); }
-        .topic-card h3 a:hover { color: var(--link-hover); text-decoration: none; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 0px 12px rgba(168, 85, 247, 0.8); }
-        body.light-theme .topic-card h3 a:hover { text-shadow: 0px 0px 8px rgba(168, 85, 247, 0.3); }
-
+        .topic-card h3 a { color: var(--link-color); text-shadow: 0px 0px 8px rgba(168, 85, 247, 0.4); }
+        body.light-theme .topic-card h3 a { text-shadow: none; }
         .post { border-bottom: 1px solid var(--card-border); padding: 15px 0; }
         .post:last-child { border-bottom: none; }
         .meta { color: var(--meta-color); font-size: 0.9em; margin-bottom: 5px; }
-
         input[type="text"], input[type="password"], textarea {
             background-color: var(--input-bg);
             color: var(--text-color);
@@ -95,10 +76,8 @@
             font-size: 15px;
             width: 100%;
             box-sizing: border-box;
-            transition: background-color 0.3s, border-color 0.3s;
         }
         input:focus, textarea:focus { outline: none; border-color: var(--link-color); }
-
         button {
             background-color: var(--card-bg);
             color: var(--text-color);
@@ -106,36 +85,29 @@
             border-radius: 6px;
             padding: 6px 12px;
             cursor: pointer;
-            transition: all 0.2s;
             font-size: 14px;
+            transition: all 0.2s;
         }
         button:hover { background-color: var(--card-border); border-color: var(--link-color); }
     </style>
 </head>
 <body>
-    <!-- ШАПКА: Только Логотип и Иконки (Тема/Уведомления) -->
     <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
         <h1 style="margin: 0; white-space: nowrap;">
             <a href="{% url 'topic_list' %}" style="color: var(--link-color); text-shadow: 0 0 12px rgba(168, 85, 247, 0.7); text-decoration: none; font-weight: 900; font-size: 1.6em;">
                 ФАТА МОРГАНА
             </a>
         </h1>
-
-        <!-- Правая часть: Тема и Уведомления -->
         <div style="display: flex; align-items: center; gap: 10px;">
             <button class="theme-toggle" id="theme-toggle" title="Сменить тему" style="background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 5px; margin: 0;">🌓</button>
             {% if user.is_authenticated %}
-                <button id="notify-btn" style="background: transparent; border: none; cursor: pointer; font-size: 20px; padding: 5px;" title="Включить уведомления">🔔</button>
+                <button id="notify-btn" style="background: transparent; border: none; cursor: pointer; font-size: 20px; padding: 5px;" title="Уведомления">🔔</button>
             {% endif %}
         </div>
     </header>
 
-    <!-- ПАНЕЛЬ НАВИГАЦИИ: Ссылки и Профиль пользователя -->
     <nav style="background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 15px; margin-bottom: 20px; display: flex; gap: 15px; font-size: 14px; align-items: center; flex-wrap: wrap;">
-
-        <!-- Основные ссылки -->
         <a href="{% url 'topic_list' %}" style="color: var(--text-color); font-weight: bold; text-decoration: none;">🏠 Все темы</a>
-
         {% if user.is_authenticated %}
             <a href="{% url 'inbox' %}" style="color: var(--text-color); text-decoration: none; display: flex; align-items: center;">
                 💬 Мои сообщения
@@ -144,16 +116,10 @@
                 </span>
             </a>
             <a href="{% url 'topic_create' %}" style="color: var(--link-color); font-weight: bold;">+ Создать тему</a>
-
-            <!-- Профиль и Выход (прижаты вправо) -->
             <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
                 <a href="{% url 'user_profile' user.username %}" style="display: flex; align-items: center; gap: 8px; text-decoration: none; border-left: 1px solid var(--card-border); padding-left: 15px;">
                     <span style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background-color: var(--card-border); display: flex; justify-content: center; align-items: center; font-size: 12px; flex-shrink: 0;">
-                        {% if user.avatar %}
-                            <img src="{{ user.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">
-                        {% else %}
-                            👤
-                        {% endif %}
+                        {% if user.avatar %}<img src="{{ user.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">{% else %}👤{% endif %}
                     </span>
                     <span style="color: var(--link-color); font-weight: bold;">{{ user.username }}</span>
                 </a>
@@ -171,15 +137,12 @@
     </nav>
 
     <main>
-        {% block content %}
-        {% endblock %}
+        {% block content %}{% endblock %}
     </main>
 
     <script>
-        // 1. Тема
         const currentTheme = localStorage.getItem('theme');
         if (currentTheme === 'light') document.body.classList.add('light-theme');
-
         const themeToggle = document.getElementById('theme-toggle');
         if (themeToggle) {
             themeToggle.addEventListener('click', function() {
@@ -188,7 +151,6 @@
             });
         }
 
-        // 2. Уведомления, Звук и Счетчик
         {% if user.is_authenticated %}
         let previousUnreadCount = parseInt("{{ unread_count|default:0 }}") || 0;
         const notifyBtn = document.getElementById('notify-btn');
@@ -199,8 +161,7 @@
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 const ctx = new AudioCtx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
+                const osc = ctx.createOscillator(); const gain = ctx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(659.25, ctx.currentTime);
                 osc.frequency.setValueAtTime(987.77, ctx.currentTime + 0.12);
@@ -228,7 +189,6 @@
         }
 
         updateNotifyButton();
-
         if (notifyBtn) {
             notifyBtn.addEventListener('click', function() {
                 if (!("Notification" in window)) { alert("Браузер не поддерживает уведомления."); return; }
@@ -236,15 +196,13 @@
                     isMuted = !isMuted;
                     localStorage.setItem('notifications_muted', isMuted);
                     updateNotifyButton();
-                    if (!isMuted) showBrowserNotification("Уведомления включены 🔔", "Звук и оповещения активны.");
+                    if (!isMuted) showBrowserNotification("Уведомления включены 🔔", "Звук активен.");
                     return;
                 }
                 Notification.requestPermission().then(permission => {
                     if (permission === "granted") {
-                        isMuted = false;
-                        localStorage.setItem('notifications_muted', 'false');
-                        updateNotifyButton();
-                        showBrowserNotification("Уведомления включены 🔔", "Теперь вы не пропустите новые сообщения.");
+                        isMuted = false; localStorage.setItem('notifications_muted', 'false');
+                        updateNotifyButton(); showBrowserNotification("Уведомления включены 🔔", "Вы не пропустите новые сообщения.");
                     }
                 });
             });
@@ -252,18 +210,16 @@
 
         setInterval(function() {
             fetch("{% url 'api_unread_count' %}")
-                .then(response => response.json())
+                .then(res => res.json())
                 .then(data => {
                     const badge = document.getElementById('unread-badge');
                     if (badge) {
                         if (data.count > 0) { badge.textContent = data.count; badge.style.display = 'inline-block'; }
                         else { badge.style.display = 'none'; }
                     }
-                    if (data.count > previousUnreadCount) {
-                        showBrowserNotification("Фата Моргана 💬", "У вас новое сообщение! Загляните в чат.");
-                    }
+                    if (data.count > previousUnreadCount) showBrowserNotification("Фата Моргана 💬", "У вас новое сообщение!");
                     previousUnreadCount = data.count;
-                }).catch(error => console.log(error));
+                }).catch(err => console.log(err));
         }, 3000);
         {% endif %}
     </script>

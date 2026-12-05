@@ -26,5 +26,6 @@ urlpatterns = [
     path('inbox/api/', views.InboxListView.as_view(), name='inbox_api'),
 
     path('chat/message/<int:pk>/delete/', views.DeleteMessageView.as_view(), name='delete_message'),
-path('chat/message/<int:message_id>/react/', views.ToggleReactionView.as_view(), name='toggle_reaction'),
+    path('chat/message/<int:message_id>/react/', views.ToggleReactionView.as_view(), name='toggle_reaction'),
+    path('chat/message/<int:pk>/edit/', views.EditMessageView.as_view(), name='edit_message'),
 ]

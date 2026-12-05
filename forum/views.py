@@ -337,3 +337,26 @@ class ToggleReactionView(LoginRequiredMixin, View):
         # Возвращаем обновленное количество и список эмодзи
         reactions = message.reactions.values('emoji').annotate(count=models.Count('emoji'))
         return JsonResponse({'status': 'ok', 'action': action})
+
+
+# --- РЕДАКТИРОВАНИЕ СООБЩЕНИЯ В ЧАТЕ ---
+class EditMessageView(LoginRequiredMixin, View):
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            message = Message.objects.get(pk=pk)
+        except Message.DoesNotExist:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено'}, status=404)
+
+        # Редактировать может только автор
+        if request.user != message.sender:
+            return JsonResponse({'status': 'error', 'message': 'Нет прав на редактирование'}, status=403)
+
+        new_content = request.POST.get('content', '').strip()
+
+        # Если текст пустой и нет картинки — не разрешаем
+        if not new_content and not message.image:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не может быть пустым'}, status=400)
+
+        message.content = new_content
+        message.save()
+        return JsonResponse({'status': 'ok'})
