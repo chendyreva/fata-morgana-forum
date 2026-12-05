@@ -1,15 +1,38 @@
 {% extends 'forum/base.html' %}
 
 {% block content %}
+    <style>
+        /* Стили для управления порядком картинки и текста */
+        .bubble-body {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        /* По умолчанию: текст сверху, картинка снизу (или как в HTML) */
+        .bubble-body .msg-image { order: 1; }
+        .bubble-body .msg-text { order: 2; }
+
+        /* Класс, который переворачивает порядок (Картинка сверху) */
+        .image-top .bubble-body .msg-image { order: 0; }
+        .image-top .bubble-body .msg-text { order: 1; }
+    </style>
+
     <div style="margin-bottom: 15px;">
         <a href="{% url 'user_profile' chat_user.username %}" style="padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 5px; font-size: 14px; text-decoration: none; display: inline-block;">
             &larr; Вернуться в профиль
         </a>
     </div>
 
-    <h2 style="color: var(--link-color);">Чат с {{ chat_user.username }}</h2>
+    <!-- ШАПКА ЧАТА С КНОПКОЙ ПЕРЕКЛЮЧЕНИЯ -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="color: var(--link-color); margin: 0;">Чат с {{ chat_user.username }}</h2>
 
-    <!-- БЛОК ЗАКРЕПЛЕННЫХ СООБЩЕНИЙ (Как в Телеграме) -->
+        <button id="toggle-media-btn" style="font-size: 12px; padding: 5px 10px; display: flex; align-items: center; gap: 5px;">
+            <span id="toggle-icon">⬇️</span> <span id="toggle-text">Текст сверху</span>
+        </button>
+    </div>
+
+    <!-- БЛОК ЗАКРЕПЛЕННЫХ СООБЩЕНИЙ -->
     {% if pinned_messages %}
     <div style="margin-bottom: 10px;">
         <div onclick="togglePinnedList()" style="background: rgba(168, 85, 247, 0.15); border: 1px solid var(--link-color); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background 0.2s;">
@@ -31,6 +54,7 @@
     </div>
     {% endif %}
 
+    <!-- ОКНО ЧАТА (сюда добавляется класс image-top) -->
     <div class="chat-container" id="chat-box" style="border: 1px solid var(--card-border); background-color: var(--card-bg); border-radius: 8px; padding: 10px; height: 55vh; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; box-sizing: border-box;">
         {% include 'forum/chat_messages.html' %}
     </div>
@@ -112,6 +136,32 @@
         const textarea = document.querySelector('#chat-form textarea');
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
+        // --- ПЕРЕКЛЮЧАТЕЛЬ "ФОТО СВЕРХУ / ТЕКСТ СВЕРХУ" ---
+        const toggleBtn = document.getElementById('toggle-media-btn');
+        const toggleIcon = document.getElementById('toggle-icon');
+        const toggleText = document.getElementById('toggle-text');
+
+        // Загружаем сохраненный выбор при открытии
+        if (localStorage.getItem('media_order') === 'image_top') {
+            chatBox.classList.add('image-top');
+            toggleIcon.innerText = '⬆️';
+            toggleText.innerText = 'Картинка сверху';
+        }
+
+        toggleBtn.addEventListener('click', function() {
+            chatBox.classList.toggle('image-top');
+
+            if (chatBox.classList.contains('image-top')) {
+                localStorage.setItem('media_order', 'image_top');
+                toggleIcon.innerText = '⬆️';
+                toggleText.innerText = 'Картинка сверху';
+            } else {
+                localStorage.setItem('media_order', 'text_top');
+                toggleIcon.innerText = '⬇️';
+                toggleText.innerText = 'Текст сверху';
+            }
+        });
+
         // --- РАБОТА С ЗАКРЕПАМИ ---
         function togglePinnedList() {
             const list = document.getElementById('pinned-list');
@@ -123,16 +173,16 @@
         function scrollToMessage(msgId) {
             document.getElementById('pinned-list').style.display = 'none';
             document.getElementById('pin-toggle-icon').innerText = '▼';
-            const msgElement = document.getElementById('msg-text-' + msgId);
+            const msgElement = document.getElementById('msg-bubble-' + msgId);
             if (msgElement) {
                 msgElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                const bubble = msgElement.nextElementSibling;
-                if(bubble) {
-                    const originalBg = bubble.style.backgroundColor;
-                    bubble.style.transition = 'background-color 0.3s';
-                    bubble.style.backgroundColor = 'rgba(168, 85, 247, 0.5)';
-                    setTimeout(() => { bubble.style.backgroundColor = originalBg; }, 1500);
-                }
+                const originalBg = msgElement.style.backgroundColor;
+                msgElement.style.transition = 'background-color 0.3s';
+                msgElement.style.backgroundColor = 'rgba(168, 85, 247, 0.5)';
+                setTimeout(() => {
+                    msgElement.style.backgroundColor = originalBg;
+                    msgElement.style.transition = '';
+                }, 1500);
             }
         }
 
@@ -198,12 +248,10 @@
             }
         });
 
-        // КОПИРОВАНИЕ (Теперь берет текст из безопасного блока)
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('copy-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
                 const textToCopy = document.getElementById('msg-text-' + msgId).textContent;
-
                 navigator.clipboard.writeText(textToCopy).then(() => {
                     const originalText = e.target.innerText;
                     e.target.innerText = '✅ Скопировано!';
@@ -251,7 +299,6 @@
             }
         });
 
-        // РЕДАКТИРОВАНИЕ (Теперь берет текст из безопасного блока)
         chatBox.addEventListener('click', function(e) {
             if (e.target.classList.contains('edit-msg-btn')) {
                 const msgId = e.target.getAttribute('data-id');
