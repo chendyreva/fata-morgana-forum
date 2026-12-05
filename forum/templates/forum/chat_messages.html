@@ -12,24 +12,27 @@
                 </div>
             {% endif %}
 
-                        <!-- БЛОК С РЕАКЦИЯМИ -->
-            <div class="message-reactions" style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px;">
-                <!-- Выводим существующие реакции -->
+            <!-- БЛОК С РЕАКЦИЯМИ -->
+            <div class="message-reactions" style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center;">
                 {% for reaction in msg.reactions.all %}
-                    <!-- Группируем по эмодзи, чтобы не выводить 10 лайков подряд -->
-                    {% ifchanged reaction.emoji %}
-                        <span style="background: rgba(168, 85, 247, 0.2); padding: 2px 6px; border-radius: 10px; font-size: 12px; border: 1px solid #a855f7;">
-                            {{ reaction.emoji }} {{ msg.reactions.all|length }}
+                    {% if reaction.user == user %}
+                        <span onclick="addReaction({{ msg.pk }}, '{{ reaction.emoji }}')" style="cursor: pointer; background: rgba(168, 85, 247, 0.4); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #a855f7;" title="Убрать реакцию">
+                            {{ reaction.emoji }} 1
                         </span>
-                    {% endifchanged %}
+                    {% else %}
+                        <span style="background: rgba(168, 85, 247, 0.1); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #4c1d95; opacity: 0.7;">
+                            {{ reaction.emoji }}
+                        </span>
+                    {% endif %}
+                {% empty %}
+                    <span onclick="addReaction({{ msg.pk }}, '👍')" style="cursor: pointer; opacity: 0.5; padding: 2px 5px; font-size: 14px; border: 1px solid var(--card-border); border-radius: 10px;" title="Поставить лайк">👍+</span>
                 {% endfor %}
-
-                <!-- Кнопка добавления реакции -->
-                <span onclick="addReaction({{ msg.pk }}, '👍')" style="cursor: pointer; opacity: 0.5; padding: 2px; font-size: 14px;" title="Поставить лайк">👍+</span>
             </div>
 
+            <!-- ВРЕМЯ И ГАЛОЧКИ -->
             <div style="font-size: 0.7em; color: #ddd; text-align: right; margin-top: 5px; display: flex; justify-content: flex-end; align-items: center;">
-                <!-- Меню действий (три точки) -->
+
+                <!-- Меню действий для автора (три точки) -->
                 <div class="msg-actions" style="position: relative; margin-right: 8px;">
                     <span class="actions-btn" onclick="toggleMenu(this)" style="cursor: pointer; padding: 2px 5px; opacity: 0.7;" title="Действия">⋮</span>
                     <div class="actions-menu" style="display: none; position: absolute; bottom: 100%; right: 0; background: #333; border: 1px solid #555; border-radius: 5px; padding: 5px; z-index: 10; white-space: nowrap;">
@@ -58,6 +61,24 @@
                 </div>
             {% endif %}
 
+            <!-- БЛОК С РЕАКЦИЯМИ -->
+            <div class="message-reactions" style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center;">
+                {% for reaction in msg.reactions.all %}
+                    {% if reaction.user == user %}
+                        <span onclick="addReaction({{ msg.pk }}, '{{ reaction.emoji }}')" style="cursor: pointer; background: rgba(168, 85, 247, 0.4); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #a855f7;" title="Убрать реакцию">
+                            {{ reaction.emoji }} 1
+                        </span>
+                    {% else %}
+                        <span style="background: rgba(168, 85, 247, 0.1); padding: 2px 8px; border-radius: 10px; font-size: 13px; border: 1px solid #4c1d95; opacity: 0.7;">
+                            {{ reaction.emoji }}
+                        </span>
+                    {% endif %}
+                {% empty %}
+                    <span onclick="addReaction({{ msg.pk }}, '👍')" style="cursor: pointer; opacity: 0.5; padding: 2px 5px; font-size: 14px; border: 1px solid var(--card-border); border-radius: 10px;" title="Поставить лайк">👍+</span>
+                {% endfor %}
+            </div>
+
+            <!-- ВРЕМЯ -->
             <div style="font-size: 0.7em; color: var(--meta-color); text-align: left; margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
                 <span>{{ msg.created_at|date:"H:i" }}</span>
 
