@@ -136,3 +136,17 @@ LOGIN_REDIRECT_URL = 'topic_list'
 LOGOUT_REDIRECT_URL = 'topic_list'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# 1. Доверяем твоему домену на PythonAnywhere
+CSRF_TRUSTED_ORIGINS = [
+    "https://fatamorganaforum.pythonanywhere.com",
+]
+
+# 2. Говорим Django, что он работает за прокси-сервером с HTTPS
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# 3. Настройки Cookie для корректной работы на мобильных браузерах
+CSRF_COOKIE_SECURE = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'Lax'
